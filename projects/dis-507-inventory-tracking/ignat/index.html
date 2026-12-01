@@ -1,0 +1,2125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIS-507 · Quantities sold · product mapping prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+<style>
+/*
+ * ============================================================================
+ * SYNDER UI KIT — SINGLE SOURCE OF TRUTH
+ * ============================================================================
+ * Canonical URL:
+ *   https://dashasyn.github.io/synder-prototypes/ui-kit/synder-ui-kit.css
+ *
+ * Link THIS FILE ONLY. Do not copy ranges out of it.
+ *
+ *   <link rel="stylesheet" href="https://dashasyn.github.io/synder-prototypes/ui-kit/synder-ui-kit.css">
+ *   <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">   (production loads Roboto 400 only)
+ *   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+ *
+ * ----------------------------------------------------------------------------
+ * SOURCE OF TRUTH: Figma UI_kit_product, tSZzqtd28HCrnaY0Ku0Y6z
+ * ----------------------------------------------------------------------------
+ * Verified directly against the Figma REST API on 2026-08-26 (file version
+ * 2392021124301941252, lastModified 2026-08-26T13:04:46Z). Every value below
+ * that says "Figma" was read from the file itself, not from an intermediate
+ * stylesheet.
+ *
+ * Pages read: Colors, Typography styles, Buttons, Select/Input, Table,
+ * Checkbox, Radio_button, Toggle, Status_and_chips, How_to.
+ *
+ * DO NOT trust these superseded files — all four are now @import shims, and
+ * two of them were caught misreporting Figma:
+ *   skills/synder-explorer/references/synder-design-tokens.css
+ *     claimed Figma button height 36px (Figma says 32px), invented a "Button"
+ *     and "Overline" and "H6" text style that Figma does not publish, and
+ *     invented w400 Subtitle_1 / w500 Subtitle_2 variants.
+ *   prototypes/synder-ui-kit.css, reports/synder-design-system.css
+ *     hand-authored values, several off-palette.
+ * Production computed styles are used ONLY where Figma is silent (app shell:
+ * topbar 59px, sidebar 230px and its #007AFF active state, nav/table borders).
+ *
+ * ----------------------------------------------------------------------------
+ * FIGMA FACTS worth knowing before you edit anything
+ * ----------------------------------------------------------------------------
+ * Text styles published: 11 only — H1, H2, Subtitle_1 (w600/ls.5),
+ *   Subtitle_2 (w700/lh20/ls.25), Body_1, Body_1_link, Body_2 (ls .15),
+ *   Body_2_link, Body_2_dotted, Caption (12px), Chip (13/20/ls.1).
+ *   There is NO H6, Overline or Button text style. Buttons use Body_2.
+ *   Both *_link styles are UNDERLINED by default.
+ * Effect styles published: 1 only — Elevation_1 = 0 7px 14px rgba(129,142,165,.25).
+ * Colours published as styles: 23. But components use ~15 more that are not
+ *   in the palette — the <Status> backgrounds and the button state colours
+ *   below. They are tokenised here; they are not on the Colors page.
+ * <Status> and <Chip> are DIFFERENT components. See section 9.
+ * Buttons: 32px (<Button>) and 36px (<Button_L>), Body_2 / Body_1 text,
+ *   weight 400, NOT uppercase, letter-spacing 0.15 / 0.5.
+ * Inputs: 32px, 1px border, state = border colour only. No focus ring.
+ * Table: 56px header / 52px row (Size=M), 36px both (Size=S), padding 0 12px,
+ *   a single 1px #DFE4EC divider per cell. No vertical borders, no outer
+ *   border, no zebra striping. Use .table--zebra to opt into production's.
+ *
+ * ----------------------------------------------------------------------------
+ * OPEN QUESTIONS FOR THE DESIGN SYSTEM OWNER
+ * ----------------------------------------------------------------------------
+ *   RESOLVED 2026-08-26 — the Sidebar page settles it: active row is #3478F6
+ *   with WHITE text (<Sidebar_line_current>), not #007AFF with dark text. No
+ *   contrast problem. Figma also carries two newer sidebar generations,
+ *   <Sidebar_line> and <Sidebar_line_upd>; the kit follows _current.
+ *   RESOLVED — both status tint sets are real and belong to different
+ *   components: <Alert> uses the published *_light colours (and primary_10 for
+ *   info); <Status> uses its own warmer set. Not drift.
+ *
+ *   STILL OPEN:
+ *   1. <Status> Type=dark_blue uses #4F8DE7, which is in no palette.
+ *   2. Placeholder text is #8C97B1 in components, not the published grey_30.
+ *   3. There is NO trial-banner component in Figma. The kit borrows <Alert>
+ *      info (primary_10 / primary); production shipped #DDEDF6, off-palette.
+ *   4. Outline/Warning and Outline/Error hover in Figma are a dark fill under
+ *      same-hue text (~1.3:1). The kit substitutes the light tint. Needs a
+ *      real hover spec.
+ * ============================================================================
+ */
+
+/* ============================================================================
+   1. RESET & BASE
+   ============================================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #1A1B24;
+  background: #FFFFFF;   /* was grey_5; white by request 2026-08-26 */
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6, p { margin: 0; }
+a { color: inherit; }
+button { font-family: inherit; }
+
+/* ============================================================================
+   2. TOKENS — canonical
+   ============================================================================ */
+:root {
+  /* ---- Colour: primary (Figma Primary/*) ---- */
+  --color-primary:            #0053CC;
+  --color-primary-50:         #80A9E5;
+  --color-primary-20:         #CCDDF5;
+  --color-primary-10:         #E0EBFD;
+  --color-primary-5:          #F2F6FC;
+  --color-primary-hover:      #1A43A2;   /* Figma <Button> Contained hover */
+  --color-primary-active:     #003DA0;   /* production active */
+  --color-primary-ring:       rgba(0, 83, 204, 0.12);
+
+  /* ---- Colour: grey scale (Figma Grey/*) ---- */
+  --color-white:              #FFFFFF;
+  --color-grey-5:             #F7F8FA;
+  --color-grey-10:            #EFF1F5;
+  --color-grey-20:            #DFE4EC;
+  --color-grey-30:            #B4BBCB;
+  --color-grey-50:            #6B778C;
+  --color-grey:               #1A1B24;
+
+  /* ---- Colour: semantic (Figma Other/*) ---- */
+  --color-green:              #1F8940;
+  --color-green-light:        #ECFDDC;
+  --color-red:                #CC2929;
+  --color-red-light:          #FFECE8;
+  --color-yellow:             #CB7515;
+  --color-yellow-light:       #FFF1DD;
+  --color-blue:               #3C4EAC;
+  --color-blue-light:         #D6EBFF;
+  --color-purple:             #310BB0;
+  --color-purple-light:       #E2D7FF;
+  --color-selection:          #7B61FF;
+
+  /* ---- Selection-control states (Material alpha-on-surface, not palette greys) ---- */
+  --control-unchecked:    #6B778C;   /* Figma <Checkbox> unchecked stroke, 1.5px */
+  --control-track:        #E0E0E0;   /* Figma <Toggle> track, off */
+  --control-track-on:     #80A9E5;   /* Figma <Toggle> track, on (= primary_50) */
+  --control-thumb-off:    #F5F5F5;   /* Figma <Toggle> thumb, off */
+  --control-track-disabled: #E7EEF8;
+  --control-thumb-disabled: #AEC9EA;
+
+  /* ---- Status backgrounds (Figma <Status>) — these are NOT the *_light
+         palette colours. <Status> uses its own, warmer set. ---- */
+  --color-status-green-bg:    #DDF5C7;
+  --color-status-red-bg:      #FFDFD8;
+  --color-status-yellow-bg:   #FFE8C7;
+  --color-status-blue-bg:     #D6EBFF;   /* = Other/blue_light */
+  --color-status-purple-bg:   #E2D7FF;   /* = Other/purple_light */
+  --color-status-grey-bg:     #DFE4EC;   /* = Grey/grey_20 */
+  --color-status-black-bg:    #6B778C;   /* = Grey/grey_50, white text */
+  --color-dark-blue:          #4F8DE7;   /* <Status> Type=dark_blue, no palette entry */
+
+  /* ---- Button state colours (Figma <Button> variant matrix) ---- */
+  --color-warning-hover:      #C46801;
+  --color-error-hover:         #A82626;
+  --color-success-hover:      #0D6A2A;
+  --color-outline-warning-hover: #E18013;
+  --color-outline-error-hover:   #D74A4A;
+
+  /* ---- Navigation blue (second blue): sidebar icons/active row, top bar icons and links.
+     Content and buttons use --color-primary #0053CC. (Ignat 2026-11-06) ---- */
+  --color-nav-blue:           #007AFF;
+
+  /* ---- Sidebar (Figma <Sidebar_line_current>) ---- */
+  --color-sidebar-active:     var(--color-nav-blue);   /* production (Ignat 2026-11-04: prod over Figma #3478F6); white text on it */
+  --color-sidebar-icon:       var(--color-nav-blue);   /* production sidebar icons + chevrons */
+  --color-sidebar-text:       #555555;   /* production sidebar label */
+  --color-sidebar-open:       #D9D9D9;   /* expanded group row, production = Figma */
+  --color-sidebar-hover:      #D9D9D9;   /* production 2026-11-04: hover on non-expandable rows = rgb(217,217,217); groups have none */
+  --color-sidebar-divider:    #C8C7CC;
+  --color-banner-info:        #E0EBFD;   /* alert-info fill; Figma has no banner component */
+
+  /* ---- Table row states ---- */
+  --bg-row-hover:             #F7F8FA;
+  --bg-row-selected:          #F3F6FC;
+
+  /* ---- Text ---- */
+  --text-primary:             #1A1B24;
+  --text-secondary:           #6B778C;
+  --text-muted:               #B4BBCB;
+  --text-placeholder:         #B4BBCB;   /* product code select placeholder = grey_30 (2026-11-09) */
+  --text-disabled:            #B4BBCB;
+  --text-link:                #0053CC;
+  --text-on-primary:          #FFFFFF;
+  --text-table-header:        var(--text-primary);   /* legacy alias (old prototypes). Kit table headers use --text-primary; was #707070, not used by the kit */
+
+  /* ---- Backgrounds ---- */
+  --bg-page:                  #F7F8FA;
+  --bg-surface:               #FFFFFF;
+  --bg-hover:                 #EFF1F5;
+  --bg-active:                #E0EBFD;
+  --bg-subtle:                #F2F6FC;
+  --bg-sidebar:               #F6F6F6;   /* production + Figma "Current" sidebar (2026-11-04) */
+  --bg-row-odd:               #F9F9F9;   /* legacy: only for opt-in .table--zebra in old prototypes. Rule: no zebra in new work */
+  --bg-overlay:               rgba(0, 0, 0, 0.5);   /* production MUI backdrop */
+
+  /* ---- Borders ---- */
+  --border-light:             #EFF1F5;
+  --border-default:           #DFE4EC;
+  --border-strong:            #B4BBCB;
+  --border-focus:             #0053CC;
+  --border-error:             #CC2929;
+  --border-nav:               #C8C7CC;   /* production */
+  --border-table:             var(--border-default);   /* legacy alias (old prototypes). Table dividers are #DFE4EC; was #DDDDDD, not used by the kit */
+
+  /* ---- Typography ---- */
+  --font-family:              'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --font-h1:                  28px;  --font-h1-weight: 400;  --font-h1-line-height: 36px;  --font-h1-letter-spacing: 0px;
+  --font-h2:                  20px;  --font-h2-weight: 400;  --font-h2-line-height: 28px;  --font-h2-letter-spacing: 0px;
+  --font-h6:                  20px;  --font-h6-weight: 500;  --font-h6-line-height: 24px;  --font-h6-letter-spacing: 0.15px;
+  /* Figma publishes ONE Subtitle_1 (w600, ls 0.5). A w400 variant does not exist. */
+  --font-subtitle1:           16px;  --font-subtitle1-weight: 600; --font-subtitle1-line-height: 24px; --font-subtitle1-letter-spacing: 0.5px;
+  --font-subtitle1-bold:      16px;  --font-subtitle1-bold-weight: 600; --font-subtitle1-bold-letter-spacing: 0.5px;
+  /* Figma publishes ONE Subtitle_2 (w700, lh 20, ls 0.25). A w500/lh24 variant does not exist. */
+  --font-subtitle2:           14px;  --font-subtitle2-weight: 700; --font-subtitle2-line-height: 20px; --font-subtitle2-letter-spacing: 0.25px;
+  --font-subtitle2-bold:      14px;  --font-subtitle2-bold-weight: 700; --font-subtitle2-bold-letter-spacing: 0.25px;
+  --font-body1:               16px;  --font-body1-weight: 400;  --font-body1-line-height: 24px; --font-body1-letter-spacing: 0.5px;
+  --font-body2:               14px;  --font-body2-weight: 400;  --font-body2-line-height: 20px; --font-body2-letter-spacing: 0.15px;
+  --font-body2-app:           14px;  --font-body2-app-letter-spacing: 0.15px;
+  --font-caption:             14px;  --font-caption-weight: 400; --font-caption-line-height: 20px; --font-caption-letter-spacing: 0.4px;
+  --font-chip:                14px;  --font-chip-weight: 400;  --font-chip-line-height: 20px;  --font-chip-letter-spacing: 0.15px;
+  --font-overline:            14px;  --font-overline-weight: 500; --font-overline-line-height: 20px; --font-overline-letter-spacing: 1.5px;
+  /* Button — Figma <Button>: Body_2 (14/20, w400, ls 0.15). Not 500, not uppercase.
+     There is no "Button" text style published in Figma; the component uses Body_2. */
+  --font-button:              14px;  --font-button-weight: 400;  --font-button-line-height: 20px; --font-button-letter-spacing: normal;   /* production buttons: letter-spacing normal (2026-11-04 recheck) */
+
+  /* ---- Spacing (4px base) ---- */
+  --space-1:  4px;   --space-2:  8px;   --space-3: 12px;  --space-4: 16px;
+  --space-5: 20px;   --space-6: 24px;   --space-8: 32px;  --space-10: 40px;
+
+  /* ---- Radius ---- */
+  --radius-sm:   4px;   /* buttons, inputs, statuses, menus, modals (production MUI) */
+  --radius-md:   4px;   /* Ignat 2026-11-09: radius 4 everywhere (product code boxes = 4) */
+  --radius-lg:   4px;   /* Ignat 2026-11-09: radius 4 everywhere */
+  --radius-pill: 4px;   /* Ignat 2026-11-09: radius 4 everywhere (product code chips = 4); circles use --radius-full */
+  --radius-full: 50%;   /* avatars */
+
+  /* ---- Shadows (Figma Elevation) ---- */
+  --shadow-card:        0 1px 2px 0 rgba(60, 64, 67, 0.10), 0 1px 3px 1px rgba(60, 64, 67, 0.08);
+  --shadow-menu:        0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12);   /* production MUI Popover (elevation 8): menus, dropdowns */
+  --shadow-elevation-1: 0 7px 14px rgba(129, 142, 165, 0.25);   /* Figma Elevation_1: tooltips, toasts */
+  --shadow-dropdown:    var(--shadow-menu);       /* legacy alias */
+  --shadow-modal:       0 4px 8px 3px rgba(60, 64, 67, 0.15);   /* side sheet; modals use --shadow-dialog */
+  --shadow-elevated:    var(--shadow-modal);      /* legacy alias */
+  --shadow-dialog:      0 11px 15px -7px rgba(0,0,0,.2), 0 24px 38px 3px rgba(0,0,0,.14), 0 9px 46px 8px rgba(0,0,0,.12);   /* production MUI dialog (elevation 24) */
+  --radius-dialog:      4px;   /* production + Figma modal/menu; .card keeps --radius-md */
+
+  /* ---- Layout & component sizes (production) ---- */
+  --sidebar-width:  230px;
+  --topbar-height:   59px;
+  --btn-height:      32px;
+  --btn-padding:     6px 19px;    /* production (Ignat 2026-11-04: prod over Figma 6px 16px) */
+  --btn-height-lg:   36px;        /* Figma <Button_L> */
+  --input-height:    32px;        /* Figma <Input>/<Select>; was 36px */
+  --input-padding:   6px 8px 6px 10px;   /* product code OutlinedInput */
+  --select-padding:  4px 4px 4px 8px;  /* Figma <Select> */
+  --overlay-max-width: 900px;
+
+  /* ==========================================================================
+     LEGACY ALIASES — every token name used by the four superseded files.
+     Kept so existing prototypes render without edits. Prefer canonical names
+     above in new work.
+     ========================================================================== */
+  /* from synder-prototype.css (--c-* / --t-* / --r-*) */
+  --c-primary: var(--color-primary);        --c-primary-50: var(--color-primary-50);
+  --c-primary-20: var(--color-primary-20);  --c-primary-10: var(--color-primary-10);
+  --c-primary-5: var(--color-primary-5);
+  --c-white: var(--color-white);            --c-grey-5: var(--color-grey-5);
+  --c-grey-10: var(--color-grey-10);        --c-grey-20: var(--color-grey-20);
+  --c-grey-30: var(--color-grey-30);        --c-grey-50: var(--color-grey-50);
+  --c-grey: var(--color-grey);
+  --c-green: var(--color-green);            --c-green-light: var(--color-green-light);
+  --c-red: var(--color-red);                --c-red-light: var(--color-red-light);
+  --c-yellow: var(--color-yellow);          --c-yellow-light: var(--color-yellow-light);
+  --c-blue: var(--color-blue);              --c-blue-light: var(--color-blue-light);
+  --t-primary: var(--text-primary);         --t-secondary: var(--text-secondary);
+  --t-muted: var(--text-muted);             --t-link: var(--text-link);
+  --t-on-primary: var(--text-on-primary);
+  --r-sm: var(--radius-sm);   --r-md: var(--radius-md);   --r-lg: var(--radius-lg);
+  --r-pill: var(--radius-pill); --r-full: var(--radius-full);
+  --bg-surface-hover: var(--bg-hover);
+
+  /* from prototypes/synder-ui-kit.css */
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --primary-light: var(--color-primary-10);
+  --primary-focus-ring: var(--color-primary-ring);
+  --text-1: var(--text-primary);
+  --text-2: var(--text-secondary);
+  --text-3: var(--text-muted);          /* was #8B97B0 — off-palette */
+  --text-inverse: var(--text-on-primary);
+  --error: var(--color-red);            --error-bg: var(--color-red-light);
+  --success: var(--color-green);        --success-bg: var(--color-green-light);
+  --warning: var(--color-yellow);       --warning-bg: var(--color-yellow-light);
+  --info: var(--color-blue);            --info-bg: var(--color-blue-light);
+  --bg: var(--bg-surface);
+  --bg-muted: var(--color-grey-10);
+  --bg-selected: var(--bg-active);
+  --border: var(--border-default);
+  --border-input: var(--border-default);       /* was #DADADA — off-palette */
+  --border-input-hover: var(--border-strong);
+  --border-input-focus: var(--border-focus);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-elevated);
+  --shadow-dd: var(--shadow-dropdown);
+  --r: var(--radius-sm);   --r-circle: var(--radius-full);
+  --font: var(--font-family);
+  --fs-xs:   12px;   /* was 11px — off Figma scale, snapped to caption */
+  --fs-sm:   12px;
+  --fs-base: 14px;
+  --fs-md:   16px;
+  --fs-lg:   20px;
+  --fs-xl:   24px;
+  --lh-tight: 16px;  --lh-base: 20px;  --lh-md: 24px;  --lh-lg: 28px;
+  --ls-tight: 0.25px; --ls-wide: 0.4px;
+  --sp-2: 2px;  --sp-4: 4px;  --sp-6: 6px;  --sp-8: 8px;   --sp-12: 12px;
+  --sp-16: 16px; --sp-20: 20px; --sp-24: 24px; --sp-32: 32px; --sp-40: 40px;
+  --header-height: var(--topbar-height);   /* Figma said 56px; production 59px */
+  --sidebar-w: var(--sidebar-width);
+  --topbar-h: var(--topbar-height);
+  --overlay-max-w: var(--overlay-max-width);
+
+  /* from root synder-design-system.css (.sds-* legacy GSP stack tokens) —
+     kept so prototypes that referenced --sds-* resolve from this file. Values
+     are the GSP stack's own, which legitimately differ from the React/MUI set. */
+  --sds-blue: #0053CC;          --sds-blue-link: #428BCA;   --sds-blue-ios: var(--color-nav-blue);
+  --sds-black: #1A1B24;         --sds-dark: #2F303A;        --sds-gray-dark: #555555;
+  --sds-gray-mid: #6B778C;      --sds-gray-light: #818EA5;  --sds-gray-border: #C8C7CC;
+  --sds-gray-bg: #F6F6F6;       --sds-gray-bg-light: #FAFAFA; --sds-white: #FFFFFF;
+  --sds-green: #1F8940;         --sds-orange: #E18013;      --sds-red: #D74A4A;
+  --sds-red-dark: #A72222;      --sds-red-bg: #FDEDE9;      --sds-blue-accent: #3C4EAC;
+  --sds-success: var(--sds-green);  --sds-warning: var(--sds-orange);
+  --sds-danger: var(--sds-red);     --sds-info: var(--sds-blue);
+  --sds-font: var(--font-family);
+  --sds-font-size-xs: 14px;   --sds-font-size-sm: 14px;   --sds-font-size-md: 15px;
+  --sds-font-size-lg: 18px;     --sds-font-size-xl: 20px;   --sds-font-size-xxl: 24px;
+  --sds-font-size-hero: 26px;
+  --sds-font-weight-light: 300; --sds-font-weight-regular: 400;
+  --sds-font-weight-medium: 500; --sds-font-weight-bold: 900;
+  --sds-space-xs: 4px;  --sds-space-sm: 8px;  --sds-space-md: 12px;
+  --sds-space-lg: 16px; --sds-space-xl: 20px; --sds-space-xxl: 24px;
+  --sds-radius-sm: var(--radius-sm); --sds-radius-md: var(--radius-sm); --sds-radius-lg: var(--radius-sm);   /* legacy aliases (were 3/4/5) */
+  --sds-radius-pill: var(--radius-pill); --sds-radius-circle: 50%;
+  --sds-border: 1px solid var(--sds-gray-border);
+  --sds-shadow-sm: var(--shadow-card);   /* legacy alias */
+  --sds-shadow-sidebar: 10px 0px 14px 0px rgba(0, 0, 0, 0);
+  --sds-sidebar-width: 230px;   --sds-navbar-height: 59px;
+
+  /* from reports/synder-design-system.css */
+  --text-h1-size: var(--font-h1);  --text-h1-weight: var(--font-h1-weight);  --text-h1-line-height: var(--font-h1-line-height);
+  --text-h2-size: var(--font-h2);  --text-h2-weight: var(--font-h2-weight);  --text-h2-line-height: var(--font-h2-line-height);
+  --text-subtitle1-size: var(--font-subtitle1-bold); --text-subtitle1-weight: var(--font-subtitle1-bold-weight); --text-subtitle1-line-height: 24px;
+  --text-subtitle2-size: var(--font-subtitle2-bold); --text-subtitle2-weight: var(--font-subtitle2-bold-weight); --text-subtitle2-line-height: 20px;
+  --text-body1-size: var(--font-body1); --text-body1-weight: var(--font-body1-weight); --text-body1-line-height: var(--font-body1-line-height);
+  --text-body2-size: var(--font-body2); --text-body2-weight: var(--font-body2-weight); --text-body2-line-height: var(--font-body2-line-height);
+  --text-caption-size: var(--font-caption); --text-caption-weight: var(--font-caption-weight); --text-caption-line-height: var(--font-caption-line-height);
+  --text-chip-size: var(--font-chip); --text-chip-weight: var(--font-chip-weight); --text-chip-line-height: var(--font-chip-line-height);
+}
+
+/* ============================================================================
+   3. LAYOUT SHELL
+   ============================================================================ */
+.app-shell, .synder-app { display: flex; flex-direction: column; min-height: 100vh; }
+.synder-layout, .app-main { display: flex; flex: 1; }
+
+/* ---- Trial / alert strip above the topbar ---- */
+/* Figma <Top_banner>: 48px, #E0EBFD, primary "Choose plan". Production trial banner is
+   52px with a red uppercase button — the kit follows Figma's colours (To decide #5). */
+.synder-banner {
+  position: sticky; top: 0; z-index: 11;
+  display: flex; align-items: center; justify-content: center; gap: 16px;   /* Ignat 2026-11-13: message + button grouped in the centre, never pushed apart */
+  min-height: 48px; padding: 8px 16px; text-align: center;
+  background: var(--color-banner-info);
+  color: var(--color-primary);
+  font-size: var(--font-body2); line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+}
+
+/* ---- Topbar ---- */
+.topbar, .synder-topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  height: var(--topbar-height); box-sizing: border-box;   /* production: 59px incl. 1px #C8C7CC top + bottom border (57 inside) */
+  padding: 0 24px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-nav);
+  border-bottom: 1px solid var(--border-nav);
+}
+.topbar-title, .synder-topbar-logo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 16px; font-weight: 400;
+  color: var(--text-primary); text-decoration: none;
+}
+.topbar-actions, .synder-topbar-actions { display: flex; align-items: center; gap: 8px; }
+.topbar .btn-icon, .topbar-actions .material-icons, .topbar a:not(.topbar-title) { color: var(--color-nav-blue); }   /* production: top bar icons + links use the nav blue */
+
+/* ---- Sidebar ---- */
+.sidebar, .synder-sidebar {
+  width: var(--sidebar-width); min-width: var(--sidebar-width);
+  background: var(--bg-sidebar);
+  position: sticky; top: var(--topbar-height);
+  height: calc(100vh - var(--topbar-height));
+  overflow-y: auto; z-index: 2;
+  border-right: 1px solid var(--color-sidebar-divider);   /* production divider between sidebar and content */
+}
+.sidebar-logo { display: flex; align-items: center; gap: 8px; padding: 16px; font-weight: 400; }
+.sidebar-section-title, .synder-sidebar-group-label {
+  padding: 16px 16px 4px;
+  font-size: 14px; font-weight: 400; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--text-secondary);
+}
+/* Production = Figma "Current" sidebar (Ignat 2026-11-04: prod values win): 42px row
+   + 1px #C8C7CC divider, padding 0 16px, gap 8, 14/20 #555555 text, 24px #007AFF icons.
+   Active row #007AFF with WHITE text and icon. Open group #D9D9D9. Figma "Updated"
+   sidebar is future-only — do not use. */
+.sidebar-item, .synder-sidebar-item {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 43px; padding: 0 16px;   /* production 42px row + 1px divider (border-box) */
+  font-size: var(--font-body2); font-weight: 400;
+  line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  color: var(--color-sidebar-text); background: transparent;
+  border-bottom: 1px solid var(--color-sidebar-divider);
+  cursor: pointer; text-decoration: none;
+  transition: background 0.15s ease;
+}
+.sidebar-item > span:not(.material-icons):not(.sidebar-badge),
+.sidebar-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-item .material-icons, .synder-sidebar-item .material-icons { font-size: 24px; color: var(--color-sidebar-icon); flex-shrink: 0; }
+.sidebar-item:hover, .synder-sidebar-item:hover { background: var(--color-sidebar-hover); }
+/* Expandable group rows (with a chevron) have NO hover fill in production; an open group keeps #D9D9D9 */
+.sidebar-item--group:hover, .sidebar-item:has(.sidebar-chevron):hover { background: transparent; }
+.sidebar-item--group.open:hover, .sidebar-item.open:has(.sidebar-chevron):hover { background: var(--color-sidebar-open); }
+.sidebar-item.active:hover, .synder-sidebar-item.active:hover { background: var(--color-sidebar-active); }
+.sidebar-item.open, .synder-sidebar-item.open { background: var(--color-sidebar-open); }
+/* Group chevron (expand_more / expand_less), right side, sidebar blue */
+.sidebar-chevron { margin-left: auto; }
+.sidebar-item { white-space: nowrap; }
+.sidebar-item.active, .synder-sidebar-item.active, .synder-sidebar-item--active {
+  background: var(--color-sidebar-active);
+  color: var(--color-white);
+  font-weight: 400;
+}
+.sidebar-item.active .material-icons, .synder-sidebar-item--active .material-icons { color: var(--color-white); }
+/* Sub row — text at 46px, no divider; optional 24px icon slot (production) */
+.sidebar-item--child, .synder-sidebar-item--child {
+  padding-left: 46px; border-bottom: none;
+}
+.sidebar-item--child .material-icons { margin-left: -32px; }
+/* Org selector block at the top of the sidebar (production: 230×49, padding 10/10/5,
+   210×34 react-select with a 2-letter avatar) */
+.sidebar-org { padding: 10px 10px 5px; }
+.sidebar-org-select {
+  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: 4px; cursor: pointer;
+  font-size: 14px; line-height: 20px; color: var(--text-primary);
+}
+.sidebar-org-select:hover { border-color: var(--border-default); }
+.sidebar-org-avatar {
+  width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%;
+  background: var(--color-primary); color: #fff; font-size: 14px; font-weight: 400;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sidebar-org-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-badge {
+  margin-left: auto;
+  background: var(--color-status-green-bg); color: var(--color-green);   /* production 'New' = green */
+  height: 20px; padding: 0 5px; border-radius: var(--radius-sm);
+  font-size: var(--font-body2); font-weight: 400;
+  line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  display: inline-flex; align-items: center;
+}
+.sidebar-badge.sidebar-badge--beta { background: var(--color-status-blue-bg); color: var(--color-blue); }   /* production 'Beta' = blue */
+
+/* ---- Content ---- */
+.content, .synder-content { flex: 1; padding: 24px; min-width: 0; }
+.content-narrow { max-width: 800px; margin-left: auto; margin-right: auto; }   /* Ignat 2026-11-20: narrow content (forms, settings, single cards, ~800px) is centred in the content area */
+.content-full   { max-width: none; }
+
+/* Page header: title + description left, primary action right.
+   Action aligns to the TITLE, not the vertical centre of the block. */
+.page-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; margin-bottom: 16px;
+}
+.page-header-text { display: flex; flex-direction: column; gap: 0; }
+.page-header-text { min-width: 0; }
+/* Figma <Full_page_overlay_name>: page_header is H1 (28/36, w400, ls 0),
+   with an optional 14/20 grey_50 sub-line beneath. */
+.page-title, .synder-page-title {
+  font-size: var(--font-h1); font-weight: var(--font-h1-weight);
+  line-height: var(--font-h1-line-height); letter-spacing: var(--font-h1-letter-spacing);
+  color: var(--text-primary); margin: 0;
+}
+.page-title-row { display: flex; align-items: center; gap: 8px; }
+.page-subtitle {
+  font-size: var(--font-body2); line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  color: var(--text-secondary); margin: 0;
+}
+.page-header-actions { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+@media (max-width: 768px) {
+  .page-header { flex-direction: column; align-items: stretch; }
+  .page-header-actions { justify-content: flex-start; }
+}
+
+/* ============================================================================
+   4. BUTTONS — production MUI computed styles
+   ============================================================================ */
+.btn, .btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--btn-height); padding: var(--btn-padding);
+  background: var(--color-primary); color: var(--text-on-primary);
+  border: none; border-radius: var(--radius-sm);
+  font-family: var(--font-family);
+  font-size: var(--font-button); font-weight: var(--font-button-weight);
+  letter-spacing: var(--font-button-letter-spacing); line-height: var(--font-button-line-height);
+  text-transform: none; white-space: nowrap; text-decoration: none;
+  cursor: pointer; transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.btn:hover, .btn-primary:hover  { background: var(--color-primary-hover); }
+.btn:active, .btn-primary:active { background: var(--color-primary-active); }
+.btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+
+/* Contained colour variants — Figma <Button> Color=Warning|Error|Success */
+.btn-warning { background: var(--color-yellow); }
+.btn-warning:hover { background: var(--color-warning-hover); }
+.btn-error   { background: var(--color-red); }
+.btn-error:hover { background: var(--color-error-hover); }
+.btn-success { background: var(--color-green); }
+.btn-success:hover { background: var(--color-success-hover); }
+
+/* Contained disabled — flat grey fill, NOT reduced opacity */
+.btn:disabled, .btn-primary:disabled,
+.btn.btn-disabled, .btn-primary.btn-disabled {
+  background: var(--color-grey-10); color: var(--color-grey-50);   /* product code theme MuiButton disabled (2026-11-09) */
+  opacity: 1; pointer-events: none;
+}
+
+.btn-outlined, .btn-outline, .btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--btn-height); padding: 5px 18px;   /* production: 6×19 minus the 1px border */
+  background: transparent; color: var(--color-primary);
+  border: 1px solid var(--color-primary); border-radius: var(--radius-sm);
+  font-family: var(--font-family); font-size: 14px; font-weight: 400;   /* code 500, prod renders 400 */
+  line-height: var(--font-button-line-height); letter-spacing: var(--font-button-letter-spacing);
+  text-transform: none; text-decoration: none;
+  cursor: pointer; transition: background 0.2s ease;
+}
+.btn-outlined:hover, .btn-outline:hover, .btn-secondary:hover {
+  background: rgba(0, 83, 204, 0.04); color: var(--color-primary);   /* production: 4% tint, text stays #0053CC */
+}
+/* DELIBERATE DEVIATION FROM FIGMA. The file specifies Outline/Warning hover as
+   bg #E18013 with text #CB7515, and Outline/Error hover as bg #D74A4A with text
+   #CC2929 — dark fill under same-hue text, roughly 1.3:1. Unreadable. Using the
+   matching light tint instead, consistent with how Outline/Default hovers to
+   primary_5. Flagged for the design-system owner. */
+.btn-outlined-warning { color: var(--color-yellow); border-color: var(--color-yellow); }
+.btn-outlined-warning:hover { background: var(--color-yellow-light); color: var(--color-warning-hover); }
+.btn-outlined-error { color: var(--color-red); border-color: var(--color-red); }
+.btn-outlined-error:hover { background: var(--color-red-light); color: var(--color-error-hover); }
+.btn-outlined:disabled, .btn-outline:disabled, .btn-secondary:disabled,
+.btn-outlined.btn-disabled {
+  background: var(--color-grey-10); color: var(--color-grey-50);   /* product code theme: all disabled buttons grey_10 / grey_50 */
+  border-color: rgba(0, 0, 0, 0.12); opacity: 1; pointer-events: none;   /* MUI outlined disabled border */
+}
+
+.btn-text, .btn-ghost {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: var(--btn-height); padding: 6px 19px;   /* production text button */
+  background: transparent; color: var(--color-primary);
+  border: none; border-radius: var(--radius-sm);
+  font-family: var(--font-family); font-size: 14px; font-weight: 400;   /* code 500, prod renders 400 */
+  line-height: var(--font-button-line-height); letter-spacing: var(--font-button-letter-spacing);
+  text-transform: none; text-decoration: none;
+  cursor: pointer; transition: background 0.15s ease;
+}
+.btn-text:hover, .btn-ghost:hover { background: var(--color-primary-5); }
+.btn-text:disabled, .btn-text.btn-disabled { background: var(--color-grey-10); color: var(--color-grey-50); opacity: 1; pointer-events: none; }   /* product code theme */
+/* Text_plain — no hover background, text darkens to grey/grey */
+.btn-text-plain {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: var(--btn-height); padding: 0;
+  background: none; border: none; color: var(--color-primary);
+  font-family: var(--font-family); font-size: 14px; font-weight: 400;
+  letter-spacing: normal; cursor: pointer; text-decoration: none;
+}
+.btn-text-plain:hover { color: var(--text-primary); }
+
+.btn-danger { background: var(--color-red); color: #fff; border: none; }
+.btn-danger:hover { background: #B02020; }
+
+/* Dropdown button — label + trailing chevron (production "Export ⌄"). Works on any
+   button variant: <button class="btn-outlined btn-dropdown" aria-haspopup="menu">Export</button>.
+   Chevron is Material expand_more, 20px, current text colour, 12px after the label;
+   right padding drops to 12px so the arrow sits where production puts it.
+   Rotates when the menu is open (aria-expanded="true"). */
+.btn-dropdown { gap: 12px; padding-right: 12px; }
+.btn-dropdown::after {
+  content: ''; width: 20px; height: 20px; flex-shrink: 0; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E") center / 20px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E") center / 20px no-repeat;
+  transition: transform .15s ease;
+}
+.btn-dropdown[aria-expanded="true"]::after { transform: rotate(180deg); }
+
+/* There is NO small button in Figma — only <Button> (32px) and <Button_L>
+   (36px). .btn-sm is kept as an alias of the default so old markup does not
+   break, but do not design with it. */
+.btn-sm { height: var(--btn-height); padding: var(--btn-padding); font-size: var(--font-button); }
+/* Figma <Button_L>: 36px, pad 6/16, Body_1 (16/24, ls 0.5) */
+.btn-lg {
+  height: var(--btn-height-lg); padding: var(--btn-padding);
+  font-size: var(--font-body1); line-height: var(--font-body1-line-height);
+  letter-spacing: var(--font-body1-letter-spacing);
+}
+
+.btn-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 5px;   /* production MUI IconButton: round, 54% black */
+  background: transparent; border: none; border-radius: 50%;
+  color: rgba(0, 0, 0, 0.54); cursor: pointer;
+  transition: background 0.15s ease;
+}
+/* In table rows the product uses IconButton size="small": 30px, 20px icon — fits the 32px row */
+table.synder-table td .btn-icon, table.table td .btn-icon { width: 30px; height: 30px; padding: 3px; vertical-align: middle; color: var(--color-grey); }
+table.synder-table td .btn-icon .material-icons, table.table td .btn-icon .material-icons { font-size: 24px; }   /* product row menu: MUI small IconButton, MoreHoriz 24px, #1A1B24 */
+.btn-icon.btn-dots, .btn-dots { color: var(--color-grey); }
+.btn-dots > *, .btn-icon.btn-dots > .material-icons { font-size: 24px; color: var(--color-grey); }
+.btn-icon:hover { background: var(--bg-hover); color: var(--text-primary); }
+.btn-icon--bordered { border: 1px solid var(--border-default); background: var(--bg-surface); }
+
+.btn-group { display: flex; gap: 8px; }
+
+.close-x {
+  width: 36px; height: 36px; border: none; background: none;
+  cursor: pointer; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+}
+.close-x:hover { background: var(--bg-hover); }
+
+.btn-disabled, .btn[disabled], .btn-primary[disabled] {
+  opacity: 1; pointer-events: none; cursor: not-allowed;   /* MUI grey fill carries the state, no fade */
+}
+
+/* ============================================================================
+   5. FORMS
+   ============================================================================ */
+/* Figma <Input> / <Select>: 32px, r4, 1px border. States are border-colour
+   changes only — there is no focus ring or glow, and no 2px border. */
+.input, .select, .textarea,
+input[type="text"], input[type="email"], input[type="password"],
+input[type="number"], input[type="search"], input[type="date"],
+select, textarea {
+  height: var(--input-height); padding: var(--input-padding); width: 100%;
+  border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+  font-family: var(--font-family);
+  font-size: var(--font-body2); font-weight: 400;
+  line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  color: var(--text-primary); background: var(--color-white);
+  outline: none; transition: border-color 0.15s ease;
+}
+.input:hover, input:hover, select:hover, textarea:hover { border-color: var(--color-grey-50); }
+.input:focus, .select:focus, .textarea:focus,
+input:focus, select:focus, textarea:focus { border-color: var(--border-focus); }
+.input::placeholder, input::placeholder, textarea::placeholder { color: var(--text-placeholder); }
+.input.error, .input--error, .input[aria-invalid="true"] { border-color: var(--border-error); }
+.input:disabled, input:disabled, select:disabled, textarea:disabled {
+  background: var(--color-grey-5); border-color: var(--border-default);
+  color: var(--text-muted); cursor: not-allowed;
+}
+.input-sm { height: 28px; padding: 4px 8px; font-size: 14px; }
+/* <Select> uses tighter vertical padding than <Input> */
+.select, select { padding: var(--select-padding); }
+
+.textarea, textarea { height: auto; min-height: 80px; resize: vertical; }
+
+.select, select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%236B778C' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center;
+  padding-right: 32px;
+}
+
+.input-search {
+  padding-left: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='11' cy='11' r='7' stroke='%236B778C' stroke-width='2'/%3E%3Cpath d='M16 16l4 4' stroke='%236B778C' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 10px center;
+}
+
+/* Figma <Input_labeled> stacks header / field / description with a 2px gap.
+   The old 4px gap + 16px block margin read as too airy. */
+.form-field, .input-group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+/* Figma <Input_labeled>: the label is Subtitle_2 (14/20, w700, ls 0.25) in
+   grey/grey — not a small grey caption. The hint below is Caption, also dark. */
+.form-label, .input-label {
+  display: block;
+  font-size: 14px; font-weight: 700; line-height: 20px;   /* product code: field label 14/20/700; prod renders bold (2026-11-09) */
+  letter-spacing: 0.25px;
+  color: var(--text-primary); margin-bottom: 2px;
+}
+.form-label-required::after { content: ' *'; color: var(--color-red); }
+/* Description and error are Body_2 (14/20). Figma draws the description as
+   Caption (12/16) but 12px is too small to read here — Ignat's call, 2026-08-26. */
+.form-hint {   /* product code FormHelperText: 12px — the ONLY exception to the 14px minimum (Ignat 2026-11-09) */
+  font-size: 12px; line-height: 1.66; letter-spacing: 0.4px;
+  color: var(--text-secondary); margin-top: 0;
+}
+.form-error-msg {   /* product code field error ("Required"): 12px, red — same exception */
+  font-size: 12px; line-height: 1.66; letter-spacing: 0.4px;
+  color: var(--color-red); margin-top: 0;
+}
+
+/* ---- Selection controls — Material Design (MUI) geometry ----
+   Checkbox: 18px box, 2px stroke, 2px radius.
+   Radio:    20px circle, 2px stroke, 10px inner dot.
+   Switch:   34x14 track, 20px thumb, 14px travel (MUI default).
+   Unchecked stroke/track use MD's alpha-on-surface, not a palette grey. */
+.checkbox-wrap, .radio-wrap, .synder-checkbox, .form-check {
+  display: inline-flex; align-items: center; gap: 8px;
+  cursor: pointer; font-size: 14px; line-height: 20px; color: var(--text-primary);
+}
+
+input.checkbox[type="checkbox"],
+.checkbox-wrap input[type="checkbox"],
+.synder-checkbox input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  position: relative; flex-shrink: 0; margin: 0;
+  width: 18px; height: 18px; min-height: auto;
+  border: 2px solid rgba(0, 0, 0, 0.6);   /* product code = MUI default Checkbox unchecked (2026-11-09) */
+  border-radius: 2px; background: var(--color-white);
+  cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
+}
+/* Product code: MUI Checkbox with hover background transparent — no hover change at all. */
+input.checkbox[type="checkbox"]:checked,
+.checkbox-wrap input[type="checkbox"]:checked,
+.synder-checkbox input[type="checkbox"]:checked {
+  border-color: transparent;
+  background: var(--color-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill='%23fff' d='M7 14l-5-5 1.41-1.41L7 11.17l7.59-7.59L16 5l-9 9z'/%3E%3C/svg%3E") center / 18px 18px no-repeat;   /* exact MUI CheckBox tick (14×10.4) */
+}
+input.checkbox[type="checkbox"]:indeterminate {
+  background: var(--color-primary); border-color: var(--color-primary);
+}
+input.checkbox[type="checkbox"]:indeterminate::after {
+  content: ''; position: absolute;
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 10px; height: 2px; background: var(--color-white);
+}
+input.checkbox[type="checkbox"]:focus-visible,
+.checkbox-wrap input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--border-focus); outline-offset: 2px;
+}
+input.checkbox[type="checkbox"]:disabled, .checkbox-wrap input[type="checkbox"]:disabled { border-color: rgba(0, 0, 0, 0.26); background-color: var(--color-white); cursor: default; }   /* MUI disabled */
+input.checkbox[type="checkbox"]:disabled:checked, .checkbox-wrap input[type="checkbox"]:disabled:checked { border-color: transparent; background-color: rgba(0, 0, 0, 0.26); }
+
+input.radio[type="radio"], .radio-wrap input[type="radio"] {
+  appearance: none; -webkit-appearance: none;
+  position: relative; flex-shrink: 0; margin: 0;
+  width: 20px; height: 20px;
+  border: 1.5px solid var(--control-unchecked);
+  border-radius: var(--radius-full); background: var(--color-white);
+  cursor: pointer; transition: border-color 0.15s ease;
+}
+input.radio[type="radio"]:hover, .radio-wrap input[type="radio"]:hover { border-color: var(--text-primary); }
+input.radio[type="radio"]:checked, .radio-wrap input[type="radio"]:checked { border-color: var(--color-primary); }
+input.radio[type="radio"]:checked::after, .radio-wrap input[type="radio"]:checked::after {
+  content: ''; position: absolute; inset: 0; margin: auto;
+  width: 10px; height: 10px; border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+input.radio[type="radio"]:focus-visible, .radio-wrap input[type="radio"]:focus-visible {
+  outline: 2px solid var(--border-focus); outline-offset: 2px;
+}
+input.radio[type="radio"]:disabled { border-color: var(--text-disabled); }
+
+/* Switch — MUI default proportions */
+input.switch[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  position: relative; flex-shrink: 0; margin: 0;
+  width: 34px; height: 14px;
+  background: rgba(0, 0, 0, 0.38); border: none; border-radius: 7px;   /* production MUI off track */
+  cursor: pointer; transition: background 0.2s ease;
+}
+input.switch[type="checkbox"]::after {
+  content: ''; position: absolute; top: -3px; left: 0;
+  width: 20px; height: 20px; border-radius: var(--radius-full);
+  background: #FFFFFF; box-shadow: 0 2px 1px -1px rgba(0,0,0,.2), 0 1px 1px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.12);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+input.switch[type="checkbox"]:checked { background: var(--control-track-on); }
+input.switch[type="checkbox"]:checked::after {
+  transform: translateX(14px); background: var(--color-primary);
+}
+input.switch[type="checkbox"]:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 4px; }
+input.switch[type="checkbox"]:disabled { background: var(--control-track-disabled); }
+input.switch[type="checkbox"]:disabled::after { background: var(--control-thumb-disabled); }
+
+/* .toggle — legacy div-based switch, restyled to MUI geometry so existing
+   markup (<div class="toggle on">) gets Material proportions. */
+.toggle {
+  position: relative; width: 34px; height: 14px; flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.38); border-radius: 7px;
+  cursor: pointer; transition: background 0.2s ease;
+}
+.toggle.on, .toggle--on { background: var(--control-track-on); }
+.toggle::after {
+  content: ''; position: absolute; top: -3px; left: 0;
+  width: 20px; height: 20px; border-radius: var(--radius-full);
+  background: var(--control-thumb-off); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.toggle.on::after, .toggle--on::after {
+  transform: translateX(14px); background: var(--color-primary);
+}
+
+/* ============================================================================
+   6. TABLE — production GSP styles
+   ============================================================================ */
+.table-wrap, .synder-table-wrap {
+  overflow-x: auto; background: var(--color-white);
+  border: 1px solid var(--border-default); border-radius: 4px 4px 0 0;   /* production: 1px outline, 4px top corners, no shadow */
+}
+table.table, table.synder-table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--font-family); font-size: 14px;
+}
+/* product code (2026-11-09) + Ignat's Figma:
+     header 56px, subtitle2 14/20/700 (renders bold in prod), padding 0 10px (th AND td)
+     rows 32px default (product code), tall .table--lg 52px; each incl. a 1px #DFE4EC divider. .table--sm = 32 (legacy alias).
+     No column borders, outer 1px outline + 4px top corners, no zebra.
+     Row hover only on clickable rows (#EFF1F5); plain rows don't change.
+   Add .table--zebra only for legacy GSP striping. */
+table.table thead th, table.synder-table thead th {
+  height: 56px; padding: 0 10px;   /* production 0 10px on th AND td */
+  font-size: 14px; font-weight: 700; line-height: 20px;   /* product code: header text 700 */
+  letter-spacing: 0.25px;
+  text-align: left; white-space: nowrap;
+  color: var(--text-primary); background: var(--color-white);
+  border-bottom: 1px solid var(--border-default);
+}
+table.table tbody tr, table.synder-table tbody tr { transition: background 0.1s ease; }
+/* No hover on plain rows (product code: #FFF unless clickable) */
+/* Selected row — set .row-selected, or rely on :has() where supported */
+table.table tbody tr.row-selected td, table.synder-table tbody tr.row-selected td,
+table.table tbody tr:has(input[type="checkbox"]:checked) td,
+table.synder-table tbody tr:has(input[type="checkbox"]:checked) td { background: var(--bg-row-selected); }
+table.table tbody td, table.synder-table tbody td {
+  height: 32px; padding: 0 10px;   /* product code default row 32 incl. 1px divider */
+  font-size: var(--font-body2); font-weight: 400;
+  line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  color: var(--text-primary); background: var(--color-white);
+  border-bottom: 1px solid var(--border-default);
+  vertical-align: middle;
+}
+/* Size=S */
+/* S (dense): production Transaction reconciliation = 56px header, 32px rows incl. divider */
+table.table--sm thead th, table.synder-table.table--sm thead th { height: 56px; }
+table.table--sm tbody td, table.synder-table.table--sm tbody td { height: 32px; }
+table.table--lg tbody td, table.synder-table.table--lg tbody td { height: 52px; }   /* product code tall rows */
+/* Secondary line inside a cell (<Table_row> Type=Text+sub_text) */
+.cell-subtext { display: block; color: var(--text-secondary); }
+/* Opt-in: production GSP striping */
+table.table--zebra tbody tr:nth-child(odd) td { background: var(--bg-row-odd); }
+.col-check { width: 40px; text-align: center; padding: 5px; }
+
+/* Rows that drill down MUST look clickable — the reconciliation grid's
+   diffuse dead clicks (2026-08-25) came from rows that looked interactive. */
+tr.row-clickable { cursor: pointer; }
+tr.row-clickable:hover td { background: var(--color-grey-10); }   /* product code clickable row hover #EFF1F5 */
+tr.row-clickable:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+
+.pagination { display: flex; align-items: center; gap: 4px; padding: 12px 0; }
+/* Figma <Pagination>: 32x32 page cells, r4, no border. Active is a light
+   primary_10 fill with primary text — not a solid primary button. */
+.page-btn {
+  width: 32px; height: 32px;
+  border: none; border-radius: var(--radius-sm);
+  background: transparent; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--font-body2); letter-spacing: var(--font-body2-letter-spacing);
+  color: var(--text-primary);
+}
+.page-btn:hover { background: var(--bg-hover); }
+.page-btn.active { background: var(--color-primary-10); color: var(--color-primary); }
+.page-btn:disabled { color: var(--text-muted); pointer-events: none; }
+.page-info {
+  font-size: var(--font-body2); letter-spacing: var(--font-body2-letter-spacing);
+  color: var(--text-primary); margin-left: 8px;
+}
+.pagination { padding: 10px 16px; gap: 8px; }
+
+/* ============================================================================
+   7. TOOLBAR / CONTEXT BAR
+   ============================================================================ */
+.synder-toolbar, .context-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0; margin-bottom: 8px; flex-wrap: wrap;
+}
+.synder-toolbar-divider {
+  width: 1px; height: 24px; background: var(--border-default); margin: 0 4px;
+}
+.filter-group { display: flex; align-items: center; gap: 8px; }
+
+/* ============================================================================
+   8. MODAL / OVERLAY
+   ============================================================================ */
+.synder-overlay, .modal-bg {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--bg-overlay);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-bg { display: none; }
+.modal-bg.show { display: flex; }
+
+.modal, .synder-modal {
+  background: var(--color-white);
+  border-radius: var(--radius-dialog); box-shadow: var(--shadow-dialog);
+  min-width: 400px; max-width: 480px; width: 100%; overflow: hidden;   /* product code: 480 is the most common dialog width (16 of 55); no close icon by default */
+}
+/* Confirm dialog (production "Disable …" 440px). Form modals keep max 600. */
+.modal-confirm { width: 440px; min-width: 0; max-width: 440px; }
+.modal-confirm .modal-body, .modal-confirm .synder-modal-body { font-size: 16px; line-height: 24px; letter-spacing: 0.5px; color: var(--text-secondary); }   /* production confirm text (Inventory sync 'Disable sync') */
+.modal-md { max-width: 560px; }   /* product code 520/560 dialogs */
+.modal-lg, .modal-xl { max-width: 960px; }   /* product code wide dialog 960 (720/900 retired 2026-11-09) */
+.synder-modal-header, .modal-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 32px; font-size: 20px; font-weight: 400; line-height: 28px;   /* production + Figma */
+  color: var(--text-primary); border-bottom: 1px solid var(--border-default);
+}
+/* Optional close icon (Figma Pop_up_new; used in some production popups) — 24px, right */
+.modal-close {
+  flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: none; background: none;
+  color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.modal-close .material-icons { font-size: 24px; }
+.modal-close:hover { color: var(--text-primary); }
+.synder-modal-body, .modal-body {
+  padding: 16px 32px; font-size: 14px; line-height: 20px; letter-spacing: 0.15px; color: var(--text-primary);
+}
+.synder-modal-footer, .modal-footer, .modal-btns {
+  padding: 12px 32px; display: flex; justify-content: flex-end; gap: 8px;
+  border-top: 1px solid var(--border-default);
+}
+
+.overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--bg-surface); display: flex; flex-direction: column;
+}
+.overlay-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  position: sticky; top: 0; z-index: 2; background: var(--bg-surface);
+  height: 56px; padding: 8px 32px 8px 16px;   /* product code full-page modal header */
+  border-bottom: 1px solid var(--border-default);
+}
+.overlay-header-title { font-size: 14px; font-weight: 700; line-height: 20px; letter-spacing: 0.25px; }   /* production full-screen dialog; close icon goes LEFT of the title */
+.overlay-body { flex: 1; overflow-y: auto; padding: 16px 32px; }   /* product code modal page container */
+.overlay-header-left, .overlay-header-actions { display: flex; align-items: center; gap: 8px; }
+.overlay-header-divider { width: 1px; height: 40px; background: rgba(0,0,0,.12); }
+
+/* ============================================================================
+   9. CHIPS / BADGES
+   ============================================================================ */
+/* Figma has TWO different components here and they are not interchangeable:
+     <Status>  20px tall, radius 4, pad 0 5px, Body_2 (14/20, ls .15),
+               8 colour variants with their own warmer backgrounds.
+     <Chip>    24px tall, radius 4 (Ignat 2026-11-09), pad 2/4/2/8, grey_10 fill,
+               Chip text style (13/20, ls .1), optional close icon.
+   Legacy .chip / .badge were used for statuses, so they alias <Status>.
+   Use .chip-input for the removable Chip. */
+.status, .chip, .badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 20px; padding: 0 5px; border-radius: var(--radius-sm);
+  font-family: var(--font-family);
+  font-size: var(--font-body2); font-weight: 400;
+  line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  white-space: nowrap;
+}
+.status-green,  .chip-success, .badge-success, .badge-green  { background: var(--color-status-green-bg);  color: var(--color-green); }
+.status-red,    .chip-error,   .badge-error,   .badge-red    { background: var(--color-status-red-bg);    color: var(--color-red); }
+.status-yellow, .chip-warning, .badge-warning, .badge-orange { background: var(--color-status-yellow-bg); color: var(--color-yellow); }
+.status-blue,   .chip-info,    .badge-info,    .badge-blue   { background: var(--color-status-blue-bg);   color: var(--color-blue); }
+.status-grey,   .chip-neutral, .badge-neutral, .badge-gray   { background: var(--color-status-grey-bg);   color: var(--color-grey-50); }
+.status-purple, .badge-purple                                { background: var(--color-status-purple-bg); color: var(--color-purple); }
+.status-black                                                { background: var(--color-status-black-bg); color: var(--color-white); }
+.status-dark-blue                                            { background: var(--color-dark-blue);       color: var(--color-primary-5); }
+/* primary_10 status is not a Figma <Status> variant — kept for legacy markup */
+.chip-primary, .badge-primary { background: var(--color-primary-10); color: var(--color-primary); }
+
+/* Info chip — product code: rectangular label with a small leading icon. Rare: plan/credit notes
+   above a list ("Included in your plan") and a "Recommended" tag on an option. Not a status. */
+.info-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: var(--radius-sm);
+  font-family: var(--font-family); font-size: var(--font-body2); font-weight: 400;
+  line-height: var(--font-body2-line-height); letter-spacing: var(--font-body2-letter-spacing);
+  white-space: nowrap; background: var(--color-primary-10); color: var(--color-primary);
+}
+.info-chip > .material-icons { font-size: 14px; color: inherit; }
+.info-chip--success { background: var(--color-status-green-bg); color: var(--color-green); }
+
+/* Figma <Chip> — removable chip, radius 4, optional close icon */
+.chip-input {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 24px; padding: 2px 4px 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-grey-10); color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-chip); font-weight: var(--font-chip-weight);
+  line-height: var(--font-chip-line-height);
+  letter-spacing: var(--font-chip-letter-spacing);
+  white-space: nowrap;
+}
+.chip-remove {
+  width: 16px; height: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--color-grey-50); font-size: 12px;
+}
+.chip-remove:hover { color: var(--color-red); }
+
+/* "New" badge for feature promos — pair the badge with the label users click,
+   not with a second entry point. */
+.badge-new {
+  display: inline-flex; align-items: center;
+  /* legacy alias of .sidebar-badge ('New'): one badge style only */
+  height: 20px; padding: 0 5px; border-radius: var(--radius-sm);
+  background: var(--color-status-green-bg); color: var(--color-green);
+  font-size: 14px; font-weight: 400; line-height: 20px; letter-spacing: var(--font-body2-letter-spacing); text-transform: none;
+}
+
+/* ============================================================================
+   10. ALERTS
+   ============================================================================ */
+/* Figma <Alert>: radius 4, padding 12px 16px, gap 10, NO left rule, and the
+   text and icon take the semantic colour rather than grey/grey. Note info uses
+   primary_10 / primary — not the blue pair. */
+.alert {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 16px; border-radius: var(--radius-sm);   /* product code 10x16 */
+  font-size: var(--font-body2); line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  margin-bottom: 16px; border: none;
+}
+.alert:has(> .material-icons) { padding: 10px 16px; align-items: center; min-height: 44px; }   /* Figma <Alert> Icon=true: 10px 16px, 44px, 24px icon */
+.alert:has(> .material-icons) > .material-icons { font-size: 24px; }
+.alert-error   { background: var(--color-red-light);    color: var(--color-red); }
+.alert-warning { background: var(--color-yellow-light); color: var(--color-yellow); }
+.alert-success { background: var(--color-green-light);  color: var(--color-green); }
+.alert-info    { background: var(--color-primary-10);   color: var(--color-primary); }
+.alert-title {
+  display: block;
+  font-size: var(--font-subtitle2); font-weight: var(--font-subtitle2-weight);
+  line-height: var(--font-subtitle2-line-height);
+  letter-spacing: var(--font-subtitle2-letter-spacing);
+  color: inherit;
+}
+.alert .material-icons { color: inherit; font-size: 18px; }
+.alert-close {
+  margin-left: auto; background: none; border: none; cursor: pointer;
+  color: inherit; display: inline-flex; width: 24px; height: 24px;
+  align-items: center; justify-content: center;
+}
+
+/* ============================================================================
+   11. CARDS & STATS
+   ============================================================================ */
+.card {
+  background: var(--bg-surface); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card); padding: 16px;
+}
+.card-elevated { box-shadow: var(--shadow-elevated); }
+.card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.card-title { font-size: 16px; font-weight: 400; color: var(--text-primary); margin: 0 0 12px; }
+.card-num {
+  width: 22px; height: 22px; flex-shrink: 0;
+  background: var(--color-primary); color: var(--text-on-primary);
+  border-radius: var(--radius-full);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+}
+.card-sub {
+  font-size: 14px; color: var(--text-secondary);
+  line-height: 20px; letter-spacing: 0.4px;
+  margin: 0 0 16px 30px;
+}
+.stat-card  { text-align: center; padding: 24px; }
+.stat-value { font-size: 24px; font-weight: 700; color: var(--text-primary); }
+.stat-label { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+.stat-change { font-size: 14px; font-weight: 400; margin-top: 4px; }
+.stat-change.up   { color: var(--color-green); }
+.stat-change.down { color: var(--color-red); }
+
+.avatar {
+  width: 32px; height: 32px; flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-10); color: var(--color-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+}
+.avatar-sm { width: 24px; height: 24px; font-size: 14px; }
+.avatar-lg { width: 40px; height: 40px; font-size: 14px; }
+
+/* ============================================================================
+   12. TABS
+   ============================================================================ */
+/* Figma <Tab_new> / <Tab_group_new>: 42px tab + 2px underline, padding
+   10/12/8/12, gap 8, Body_2 text (w400, not 500), 1px #DFE4EC divider under the
+   whole group, hover fills primary_5. The count chip is a 20px radius-4 block
+   at full Body_2 size — not a tiny pill. */
+.tabs, .synder-tabs {
+  display: flex; gap: 8px; padding: 0 16px; margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-default);   /* 1px line BELOW the tab row; the 2px active indicator sits on it (Ignat 2026-11-11) */
+}
+.tab, .synder-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 12px 16px 10px; margin-bottom: -1px;   /* 48px row; 2px indicator overlaps the 1px line below */
+  font-size: var(--font-body2); font-weight: 400;   /* code 500, prod renders 400 */
+  line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+  color: var(--text-primary);
+  border-bottom: 2px solid transparent;
+  cursor: pointer; white-space: nowrap;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.tab:hover, .synder-tab:hover { background: var(--color-primary-5); color: var(--color-primary); }
+.tab.active, .synder-tab.active, .synder-tab--active {
+  color: var(--color-primary); border-bottom-color: var(--color-primary);
+}
+.tab-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 6px; margin-left: 0;
+  background: var(--color-grey-10); color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-body2); line-height: var(--font-body2-line-height);
+  letter-spacing: var(--font-body2-letter-spacing);
+}
+.tab:hover .tab-count, .tab.active .tab-count, .synder-tab--active .tab-count {
+  background: var(--color-primary-10); color: var(--color-primary);
+}
+
+/* ============================================================================
+   13. DROPDOWN
+   ============================================================================ */
+.dropdown { position: relative; display: inline-block; }
+.dropdown-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 100;
+  min-width: 180px; display: none; padding: 8px 0;   /* production list inset 8px */
+  background: var(--bg-surface);
+  border: none; border-radius: var(--radius-dialog);
+  box-shadow: var(--shadow-menu);   /* production MUI Popover: no border, elevation 8 */
+}
+.dropdown-menu.show { display: block; }
+.dropdown-item {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 32px; padding: 6px 12px; font-size: 14px;   /* product code MenuItem 6x12 */ line-height: 20px; letter-spacing: 0.15px; color: var(--text-primary); cursor: pointer;
+}
+.dropdown-item:hover { background: var(--bg-hover); }
+.dropdown-item.danger { color: var(--color-red); }
+.dropdown-divider { height: 1px; background: var(--border-default); margin: 4px 0; }
+
+/* ============================================================================
+   14. TOOLTIP — white (Ignat 2026-10-30: "Our tooltips are white")
+   ============================================================================ */
+.tooltip-wrap, .synder-tooltip-wrap { position: relative; display: inline-flex; }
+.tooltip, .synder-tooltip {
+  position: absolute; top: calc(100% + 14px); left: 0; z-index: 100;   /* product code: bottom-start, 14px offset */
+  max-width: 300px; padding: 4px 8px;
+  background: var(--bg-surface); color: #000;   /* product code tooltip text */
+  border: 1px solid #DDE4ED; box-shadow: 0 3px 7px 0 rgba(97, 97, 121, 0.25);   /* product code tooltip */
+  font-size: 14px; line-height: 20px; letter-spacing: 0.15px; white-space: normal; width: max-content;
+  border-radius: var(--radius-sm);
+  pointer-events: none; opacity: 0; transition: opacity 0.15s;
+}
+.tooltip::after { content: none; }   /* product code tooltip has no arrow */
+.tooltip-wrap:hover .tooltip,
+.synder-tooltip-wrap:hover .synder-tooltip { opacity: 1; }
+
+/* ============================================================================
+   15. EMPTY & LOADING STATES
+   ============================================================================ */
+.empty-state { text-align: center; padding: 40px 24px; color: var(--text-secondary); }
+.empty-state-icon  { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.empty-state-title { font-size: 16px; font-weight: 400; color: var(--text-primary); margin-bottom: 8px; }
+.empty-state-desc  { font-size: 14px; max-width: 360px; margin: 0 auto 20px; }
+
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border-default); border-top-color: var(--color-primary);
+  border-radius: var(--radius-full);
+  animation: synder-spin 0.6s linear infinite;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--color-grey-10) 25%, var(--bg-subtle) 50%, var(--color-grey-10) 75%);
+  background-size: 200% 100%;
+  animation: synder-shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+.progress { height: 6px; background: var(--color-grey-10); border-radius: 3px; overflow: hidden; }
+.progress-fill {
+  height: 100%; background: var(--color-primary);
+  border-radius: 3px; transition: width 0.3s ease;
+}
+.progress-fill.success { background: var(--color-green); }
+.progress-fill.warning { background: var(--color-yellow); }
+.progress-fill.error   { background: var(--color-red); }
+
+@keyframes synder-spin    { to { transform: rotate(360deg); } }
+@keyframes synder-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+/* legacy animation names */
+@keyframes spin    { to { transform: rotate(360deg); } }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* ============================================================================
+   16. TYPOGRAPHY HELPERS
+   ============================================================================ */
+.text-h1 { font-size: var(--font-h1); font-weight: var(--font-h1-weight); line-height: var(--font-h1-line-height); letter-spacing: var(--font-h1-letter-spacing); color: var(--text-primary); }
+.text-h2 { font-size: var(--font-h2); font-weight: var(--font-h2-weight); line-height: var(--font-h2-line-height); letter-spacing: var(--font-h2-letter-spacing); color: var(--text-primary); }
+.text-subtitle1 { font-size: var(--font-subtitle1-bold); font-weight: var(--font-subtitle1-bold-weight); line-height: 24px; letter-spacing: var(--font-subtitle1-bold-letter-spacing); }
+.text-subtitle2 { font-size: var(--font-subtitle2-bold); font-weight: var(--font-subtitle2-bold-weight); line-height: 20px; letter-spacing: var(--font-subtitle2-bold-letter-spacing); }
+.text-body1 { font-size: var(--font-body1); font-weight: var(--font-body1-weight); line-height: var(--font-body1-line-height); letter-spacing: var(--font-body1-letter-spacing); }
+.text-body, .text-body2 { font-size: var(--font-body2); font-weight: var(--font-body2-weight); line-height: var(--font-body2-line-height); letter-spacing: var(--font-body2-app-letter-spacing); color: var(--text-primary); }
+.text-caption { font-size: var(--font-caption); font-weight: var(--font-caption-weight); line-height: var(--font-caption-line-height); letter-spacing: var(--font-caption-letter-spacing); color: var(--text-secondary); }
+.text-chip { font-size: var(--font-chip); font-weight: var(--font-chip-weight); line-height: var(--font-chip-line-height); letter-spacing: var(--font-chip-letter-spacing); }
+.text-overline { font-size: var(--font-overline); font-weight: var(--font-overline-weight); line-height: var(--font-overline-line-height); letter-spacing: var(--font-overline-letter-spacing); text-transform: uppercase; }
+
+/* Figma Body_1_link / Body_2_link carry textDecoration: UNDERLINE — links are
+   underlined by default, not only on hover. */
+.text-link, .text-body1-link, .text-body2-link { color: var(--text-link); text-decoration: underline; cursor: pointer; }
+.text-link:hover, .text-body1-link:hover, .text-body2-link:hover { color: var(--color-primary-hover); }
+.text-body2-dotted { border-bottom: 1px dotted var(--text-secondary); cursor: help; }
+
+/* ============================================================================
+   17. UTILITIES
+   ============================================================================ */
+.text-primary   { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-muted     { color: var(--text-secondary); }
+.text-success   { color: var(--color-green); }
+.text-error     { color: var(--color-red); }
+.text-warning   { color: var(--color-yellow); }
+.text-center { text-align: center; }
+.text-right  { text-align: right; }
+.text-bold   { font-weight: 700; }
+.text-sm { font-size: 14px; }
+.text-xs { font-size: 14px; }
+.text-mono { font-variant-numeric: tabular-nums; }
+.text-truncate, .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.amount-positive { color: var(--color-green); }
+.amount-negative { color: var(--color-red); }
+.amount-zero     { color: var(--text-secondary); }
+
+.font-500 { font-weight: 400; }   /* production renders only Roboto 400; kept as alias */ .font-700 { font-weight: 700; }
+.font-12 { font-size: 14px; } .font-14 { font-size: 14px; } .font-16 { font-size: 16px; }
+
+.d-flex, .flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-1 { flex: 1; }
+.flex-wrap { flex-wrap: wrap; }
+.align-center, .flex-center { align-items: center; }
+.justify-between, .flex-between { justify-content: space-between; }
+.justify-end, .flex-end { justify-content: flex-end; }
+.gap-4 { gap: 4px; } .gap-8 { gap: 8px; } .gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; } .gap-24 { gap: 24px; }
+
+.mt-4 { margin-top: 4px; } .mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; } .mt-24 { margin-top: 24px; }
+.mb-4 { margin-bottom: 4px; } .mb-8 { margin-bottom: 8px; } .mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; } .mb-24 { margin-bottom: 24px; }
+.p-16 { padding: 16px; } .p-24 { padding: 24px; }
+
+.bg-white { background: var(--color-white); }
+.bg-grey-5 { background: var(--color-grey-5); }
+.bg-primary-5 { background: var(--color-primary-5); }
+.bg-primary-10 { background: var(--color-primary-10); }
+
+.w-full { width: 100%; }
+.d-none, .hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+
+.disabled, [disabled] { opacity: 0.5; pointer-events: none; cursor: not-allowed; }
+
+/* ============================================================================
+   18. ICONS
+   ============================================================================ */
+.material-icons { font-size: 20px; vertical-align: middle; line-height: 1; }
+.d-block { display: block; }
+.icon-sm { font-size: 16px; } .icon-md { font-size: 20px; } .icon-lg { font-size: 24px; }
+
+/* ============================================================================
+   19. TABLE COLUMN & SORT HELPERS  (carried over from superseded files)
+   ============================================================================ */
+.table .col-actions, .synder-table .col-actions { width: 40px; text-align: center; }
+.table .col-amount,  .synder-table .col-amount  { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Sortable headers must show they are interactive. */
+.table th.sortable, .synder-table th.sortable { cursor: pointer; user-select: none; }
+.table th.sortable:hover, .synder-table th.sortable:hover { color: var(--text-primary); }
+/* product code: MUI ArrowUpward/ArrowDownward 18px, 5px left margin;
+   inactive grey_30 on every sortable column, active grey (#1A1B24). Needs the Material Icons font. */
+.table th.sortable::after, .synder-table th.sortable::after {
+  content: 'arrow_upward'; font-family: 'Material Icons'; font-weight: 400; font-size: 18px; line-height: 1;
+  letter-spacing: normal; text-transform: none; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga';
+  display: inline-block; vertical-align: -4px; margin-left: 5px; color: var(--color-grey-30);
+}
+.table th.sorted::after, .synder-table th.sorted::after { color: var(--color-grey); }
+.table th.sorted.desc::after, .synder-table th.sorted.desc::after { content: 'arrow_downward'; }
+
+/* ============================================================================
+   20. REMAINING LEGACY ALIASES
+   ============================================================================ */
+.sidebar-item svg, .sidebar-item .icon,
+.synder-sidebar-item svg, .synder-sidebar-item .icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+.sidebar-section { padding: 4px 12px; margin-top: 8px; }
+
+/* .tabs-bar — alias of .tabs */
+.tabs-bar { display: flex; align-items: center; border-bottom: 2px solid var(--border-default); }
+
+/* .nav-item — from reports/synder-design-system.css, which assumed a DARK
+   sidebar (white text on translucent dark). Production's sidebar is light
+   (#F6F6F6). Remapped to the light spec; prototypes using .nav-item were
+   rendering a sidebar that does not exist in the app. */
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  height: 42px; padding: 0 16px;
+  font-size: 14px; font-weight: 400;
+  color: var(--text-primary); background: transparent;
+  border-bottom: 1px solid var(--border-nav);
+  cursor: pointer; text-decoration: none;
+  transition: background 0.15s ease;
+}
+.nav-item:hover { background: var(--bg-hover); }
+.nav-item.active {
+  background: var(--color-sidebar-active);
+  color: var(--text-primary);
+  border-bottom-color: transparent;
+  font-weight: 400;
+}
+
+/* ============================================================================
+   FILTER BAR · TOAST · SIDE SHEET (added 2026-10-29)
+   Prefixed synder- because many old prototypes define their own .filter-bar / .toast.
+   ============================================================================ */
+/* Filter bar — production Transaction reconciliation */
+.synder-filter-bar {
+  background: var(--color-grey-10); border-radius: var(--radius-sm);
+  padding: 12px 16px; margin-bottom: 16px;
+}
+.synder-filter-bar-fields { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; }
+.synder-filter-bar-fields .form-field { margin: 0; }
+.synder-filter-bar-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+/* Toast — Ignat 2026-11-04: FULL-COLOUR fills. Success solid green #1F8940, error solid
+   red #CC2929, info solid primary; white text + icons (contrast ≥ 5:1). 316px, r4,
+   Elevation_1, 24px icon, close icon, progress bar. Top centre, 5s, NO Undo. */
+.synder-toast-stack {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 1100;   /* product code toasts: top-center, 5s */
+  display: flex; flex-direction: column; gap: 8px;
+}
+.synder-toast {
+  position: relative; overflow: hidden;
+  width: 316px; min-height: 64px; display: flex; align-items: center; gap: 12px;
+  padding: 16px 16px 21px; border-radius: 4px;
+  background: var(--color-grey); color: var(--color-white);
+  font-size: 14px; line-height: 20px; letter-spacing: 0.15px; box-shadow: var(--shadow-elevation-1);
+}
+.synder-toast > .material-icons { font-size: 24px; flex-shrink: 0; color: var(--color-white); }
+.synder-toast-success { background: var(--color-green); }
+.synder-toast-error   { background: var(--color-red); }
+.synder-toast-info    { background: var(--color-primary); }
+.synder-toast-close { margin-left: auto; background: none; border: 0; padding: 0; color: var(--color-white); cursor: pointer; display: inline-flex; }
+.synder-toast-close .material-icons { font-size: 24px; }
+.synder-toast::after { content: ''; position: absolute; left: 0; bottom: 0; height: 5px; width: var(--toast-progress, 100%); background: var(--color-white); opacity: .45; }
+
+/* Side sheet — right edge, default 560px (Ignat 2026-11-09), wide 1024 (product code process log), over --bg-overlay */
+.synder-side-sheet-bg { position: fixed; inset: 0; z-index: 1000; background: var(--bg-overlay); }
+.synder-side-sheet {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 1001; width: 560px;
+  background: var(--bg-surface); box-shadow: var(--shadow-modal);
+  display: flex; flex-direction: column;
+}
+.synder-side-sheet--wide { width: 1024px; }
+.synder-side-sheet-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 24px; font-size: 20px; font-weight: 400; line-height: 28px; color: var(--text-primary);
+  border-bottom: 1px solid var(--border-default);
+}
+.synder-side-sheet-body { flex: 1; overflow-y: auto; padding: 20px 24px; font-size: 14px; line-height: 20px; }
+.synder-side-sheet-footer {
+  padding: 12px 24px; display: flex; justify-content: flex-end; gap: 8px;
+  border-top: 1px solid var(--border-default);
+}
+
+/* ============================================================================
+   PAGINATION (production 2026-11-04, Transaction reconciliation + Summaries):
+   MUI TablePagination "Rows per page: [25 ▾]" + "1–25 of 312", then numbered
+   MuiPagination (« ‹ 1 2 3 › »): 32×32 items, r4, 14px, gap 4, current page
+   bg #E0EBFD. Gap 24 between the two parts. 52px row, right-aligned, directly
+   under the table. Legacy .pagination stays for old prototypes.
+   ============================================================================ */
+.synder-pagination {
+  display: flex; align-items: center; justify-content: flex-end; gap: 24px;
+  min-height: 52px; padding: 0;
+  font-size: 14px; line-height: 20px; letter-spacing: 0.15px; color: var(--text-primary);
+}
+.synder-pagination-rows { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.synder-pagination-rows select {
+  width: auto; height: 32px; padding: 0 24px 0 8px; border: none; background-color: transparent;
+  font: inherit; color: inherit; cursor: pointer;
+}
+.synder-pagination-range { white-space: nowrap; }
+.synder-pagination-pages, .synder-pagination-arrows { display: inline-flex; align-items: center; gap: 4px; }
+.synder-pagination-pages button, .synder-pagination-arrows button {
+  min-width: 32px; height: 32px; padding: 0 4px; border: 0; border-radius: 4px;
+  background: transparent; color: rgba(0, 0, 0, 0.87); font: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.synder-pagination-pages button:hover { background: var(--bg-row-hover); }
+.synder-pagination-pages button[aria-current="page"] { background: var(--color-primary-10); }
+.synder-pagination-pages button:disabled, .synder-pagination-arrows button:disabled { color: rgba(0, 0, 0, 0.26); pointer-events: none; }
+.synder-pagination-pages .material-icons { font-size: 20px; }
+
+/* ============================================================================
+   PAGE LAYOUT (production 2026-11-04, Transaction reconciliation + Summaries at 1440):
+   content starts 32px right of the sidebar divider, 32px from the right edge, 24px
+   below the top bar; fluid width (1146px at 1440). Title block: H1 28/36 w300 +
+   subtitle 14/20 #6B778C (no gap), actions right, vertically centred, gap 16.
+   Stack: title → 8px → info chips; title/chips → 16–24px → alert / filter bar;
+   filter bar → 16px → tabs (48 + 1px line); tabs → 0 → table; table → 0–12px → pagination.
+   ============================================================================ */
+.synder-page { padding: 24px 32px 32px; min-width: 0; flex: 1; background: var(--bg-surface); }
+.synder-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.synder-page-header-text { min-width: 0; }
+.synder-page-title { margin: 0; font-size: 28px; line-height: 36px; font-weight: 400;   /* code 300, but prod renders 400 (only Roboto 400 loaded); 300 looks thin in prototypes that load Roboto Light */ color: var(--text-primary); }
+.synder-page-subtitle { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.synder-page-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.synder-page-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.synder-page-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 4px 8px; border-radius: 4px; font-size: 14px; line-height: 20px; }
+.synder-page-chip .material-icons { font-size: 14px; }
+.synder-page-chip--green { background: var(--color-status-green-bg); color: var(--color-green); }
+.synder-page-chip--blue  { background: var(--color-primary-10); color: var(--color-primary); }
+.synder-page-section { margin-top: 24px; }
+.synder-list-block { margin-top: 16px; }
+.synder-page-header + .synder-list-block, .synder-page-chips + .synder-list-block { margin-top: 24px; }
+.synder-list-block > .synder-filter-bar { margin-bottom: 16px; }
+.synder-list-block > .tabs, .synder-list-block > .synder-tabs { margin-bottom: 0; padding: 0; gap: 0; }   /* production: tabs flush with content, no gap */
+.synder-list-block > .synder-pagination--spaced { margin-top: 12px; }
+
+/* ============================================================================
+   VARIANT SWITCHER — prototype chrome, not product UI. First element in <body>,
+   full width, dark bar; swaps variants in place. One variant = no switcher.
+   ============================================================================ */
+.variant-switch { display: flex; align-items: center; gap: 12px; background: var(--color-grey); color: var(--color-white); padding: 8px 20px; flex-shrink: 0; font-size: 14px; line-height: 20px; }
+.variant-switch .vs-label { letter-spacing: .01em; opacity: .75; text-transform: uppercase; }
+.variant-switch .vs-opts { display: flex; gap: 4px; background: rgba(255,255,255,.1); border-radius: 6px; padding: 3px; }
+.variant-switch button { background: none; border: none; color: rgba(255,255,255,.75); font: inherit; padding: 5px 12px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.variant-switch button:hover { color: var(--color-white); }
+.variant-switch button.on { background: var(--color-white); color: var(--text-primary); }
+.variant-switch .vs-note { margin-left: auto; opacity: .75; }
+
+/* ============================================================================
+   ADDED 2026-11-06 — components from the newest production screens.
+   Values marked "approx" are pixel estimates; verify from source code when repo access lands.
+   ============================================================================ */
+/* Banners: info (blue, 48px — Figma Top_banner) is the default .synder-banner.
+   Trial banner: production 52px with a red "Choose plan" button (fill colour approx). */
+.synder-banner--info { /* = .synder-banner */ }
+.synder-banner--trial { min-height: 52px; background: var(--color-red-light); color: var(--text-primary); }
+.synder-banner--trial .btn { background: var(--color-red); }
+.synder-banner--trial .btn:hover { background: var(--color-error-hover); }
+
+/* Sidebar active-row notch: 11px square rotated 45° in nav blue, half outside the right edge.
+   Opt-in with .sidebar--notch (it needs overflow: visible, so a very long sidebar won't scroll). */
+.sidebar--notch { overflow: visible; }
+.sidebar--notch .sidebar-item.active { position: relative; }
+.sidebar--notch .sidebar-item.active::after {
+  content: ''; position: absolute; right: -6px; top: 50%;
+  width: 11px; height: 11px; margin-top: -5.5px;
+  background: var(--color-nav-blue); transform: rotate(45deg); z-index: 3;
+}
+
+/* Table column settings: gear icon button in the last header cell + checkbox menu (approx: 250px, 36px rows) */
+.col-settings { width: 48px; text-align: right; }
+.col-settings-btn {
+  width: 32px; height: 32px; border: none; border-radius: 50%; background: transparent;
+  color: rgba(0, 0, 0, 0.54); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.col-settings-btn:hover { background: rgba(0, 0, 0, 0.04); }
+.col-settings-menu { min-width: 250px; }
+.col-settings-menu .dropdown-item { min-height: 36px; gap: 10px; }
+
+/* Date picker (kit-styled). Production uses a stock picker in Helvetica with off-palette greys — legacy, don't copy. */
+.synder-datepicker {
+  width: 296px; padding: 12px; background: var(--bg-surface);
+  border-radius: var(--radius-dialog); box-shadow: var(--shadow-menu);
+  font-family: var(--font-family); font-size: 14px; line-height: 20px; color: var(--text-primary);
+}
+.synder-datepicker-head { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 8px; }
+.synder-datepicker-head .btn-icon { width: 32px; height: 32px; }
+.synder-datepicker-grid { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 2px; justify-content: space-between; }
+.synder-datepicker-grid .dow { height: 32px; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.synder-datepicker-grid button {
+  width: 36px; height: 32px; border: none; border-radius: var(--radius-sm); background: transparent;
+  font: inherit; color: var(--text-primary); cursor: pointer;
+}
+.synder-datepicker-grid button:hover { background: var(--bg-hover); }
+.synder-datepicker-grid button.today { box-shadow: inset 0 0 0 1px var(--color-primary); }
+.synder-datepicker-grid button.selected { background: var(--color-primary); color: #fff; }
+.synder-datepicker-grid button.in-range { background: var(--color-primary-10); }
+.synder-datepicker-grid button.muted { color: var(--text-muted); }
+
+/* ============================================================================
+   SELECT WITH CLEAR (×) + MULTI-SELECT MENU — product code (react-select, 2026-11-10)
+   Control 32px, 1px #DFE4EC (hover #6B778C, open/focus #0053CC), radius 4, white.
+   Right side: clear × (grey_50, only when a value is set) | 1px grey_20 separator | chevron (grey_50).
+   Multi-select shows "N items selected", never chips. Menu: react-select shadow, 4px top
+   padding, min-width = control; option rows with a checkbox; hover/focus #DEEBFF.
+   Markup:
+   <div class="select-ms open">
+     <div class="select-ms-control"><span class="select-ms-value">3 items selected</span>
+       <button class="select-clear" aria-label="Clear">close</button><span class="select-sep"></span>
+       <span class="select-arrow">expand_more</span></div>
+     <div class="select-ms-menu"><label class="select-ms-option"><input class="checkbox" type="checkbox"> Name</label>…</div>
+   </div>
+   ============================================================================ */
+.select-ms { position: relative; display: inline-block; width: 200px; font-family: var(--font-family); }
+.select-ms-control {
+  display: flex; align-items: center; height: 32px; padding-left: 10px;
+  background: var(--color-white); border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+  cursor: default; font-size: 14px; line-height: 20px; color: var(--text-primary);
+}
+.select-ms-control:hover { border-color: var(--color-grey-50); }
+.select-ms.open .select-ms-control, .select-ms-control:focus-within { border-color: var(--color-primary); }
+.select-ms-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-ms-value.is-placeholder { color: var(--text-placeholder); }
+.select-clear, .select-arrow {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px;
+  padding: 0; border: 0; background: none; color: var(--color-grey-50); cursor: pointer;
+  font-family: 'Material Icons'; font-size: 20px; line-height: 1; font-feature-settings: 'liga'; -webkit-font-feature-settings: 'liga';
+}
+.select-sep { width: 1px; align-self: stretch; margin: 6px 0; background: var(--border-default); }
+.select-ms.open .select-arrow { transform: rotate(180deg); }
+.select-ms-menu {
+  display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 1301;
+  min-width: 100%; width: max-content; padding: 4px 0;
+  background: var(--color-white); border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px hsla(0, 0%, 0%, 0.1), 0 4px 11px hsla(0, 0%, 0%, 0.1);
+}
+.select-ms.open .select-ms-menu { display: block; }
+.select-ms-option {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer;
+  font-size: 14px; line-height: 20px; color: var(--text-primary); white-space: nowrap;
+}
+.select-ms-option:hover, .select-ms-option.focused { background: #DEEBFF; }   /* react-select focus colour (product code) */
+
+/* ============================================================================
+   PRODUCT COMPONENTS — the rest of the product's shared library (product code, 2026-11-10)
+   ============================================================================ */
+/* Boxes: flex, full width, radius 4, padding 16 */
+.box { display: flex; width: 100%; padding: 16px; border-radius: var(--radius-sm); }
+.box--grey { background: var(--color-grey-5); border: 1px solid var(--border-default); }
+.box--white { background: var(--color-white); border: 1px solid var(--border-default); }
+.box--error { background: var(--color-red-light); border: 1px solid var(--color-red); }
+.box--error-flat { background: var(--color-red-light); }
+.box--green-flat { background: var(--color-green-light); }
+.box--grey-flat { background: var(--color-grey-5); }
+
+/* Links: body2 primary. Inline = underline on hover; underlined = always; chevron = 20px chevron_right, gap 4 */
+.link { color: var(--color-primary); font-size: 14px; line-height: 20px; text-decoration: none; cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; }
+.link:hover { text-decoration: underline; }
+.link--underlined { text-decoration: underline; }
+.link--chevron, .link--add { display: inline-flex; align-items: center; gap: 4px; }
+.link--chevron .material-icons { font-size: 20px; }
+.link--add .material-icons { font-size: 24px; }
+
+/* Help icon with tooltip: 16px help_outline, grey_30 */
+.help-icon { font-family: 'Material Icons'; font-size: 16px; line-height: 1; color: var(--color-grey-30); vertical-align: -3px; cursor: default; font-feature-settings: 'liga'; }
+
+/* Required mark on a field label */
+.form-label .req, .form-label-required::after { color: var(--color-red); margin-left: 4px; }
+
+/* Alerts: progress variant (24px spinner instead of icon); vertical (no icon, stacked, gap 10) */
+.alert-progress .spinner { width: 24px; height: 24px; flex-shrink: 0; }
+.alert--vertical { flex-direction: column; align-items: flex-start; gap: 10px; padding: 10px 16px; }
+
+/* Text input with clear ×: 20px grey_50 close icon inside the right edge */
+.input-clearable { position: relative; display: inline-block; width: 200px; }
+.input-clearable .input { width: 100%; padding-right: 32px; }
+.input-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--color-grey-50); cursor: pointer; font-family: 'Material Icons'; font-size: 20px; line-height: 1; font-feature-settings: 'liga'; }
+
+/* Multi-value input (emails, IDs): min 32px, wraps; chips grey_5, radius 4, grey_50 text, × hover grey_20 */
+.multi-chip-input { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 32px; padding: 3px 8px; background: var(--color-white); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.multi-chip-input:hover { border-color: var(--color-grey-50); }
+.multi-chip-input:focus-within { border-color: var(--color-primary); }
+.multi-chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 8px; background: var(--color-grey-5); color: var(--color-grey-50); border-radius: var(--radius-sm); font-size: 14px; line-height: 20px; }
+.multi-chip-remove { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border: 0; background: none; border-radius: var(--radius-sm); color: inherit; cursor: pointer; font-family: 'Material Icons'; font-size: 16px; font-feature-settings: 'liga'; }
+.multi-chip-remove:hover { background: var(--color-grey-20); }
+.multi-chip-input input { flex: 1; min-width: 80px; height: 24px; border: 0; padding: 0; outline: none; font: inherit; }
+
+/* File upload: 152px, dashed grey_20, radius 4; error solid red; dragging solid primary */
+.file-upload { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 152px; border: 1px dashed var(--border-default); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-grey-50); font-size: 14px; line-height: 20px; text-align: center; }
+.file-upload.is-error { border: 1px solid var(--color-red); }
+.file-upload.is-dragging { border: 1px solid var(--color-primary); }
+.file-upload .link { font-size: inherit; }
+
+/* Grouped select: group heading 12px uppercase grey_50 (product exception like field hints) */
+.select-ms-group { padding: 8px 12px 4px; font-size: 12px; line-height: 16px; letter-spacing: 0.4px; text-transform: uppercase; color: var(--color-grey-50); }
+
+/* Accordion: grey_5, 1px grey_20, radius 4, no shadow; header min 48, pad 0 8, expand icon left; body pad 0 16 16 42 */
+.accordion { background: var(--color-grey-5); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.accordion + .accordion { margin-top: -1px; }
+.accordion-summary { display: flex; align-items: center; min-height: 48px; padding: 0 8px; cursor: pointer; font-size: 14px; line-height: 20px; color: var(--text-primary); list-style: none; }
+.accordion-summary::-webkit-details-marker { display: none; }
+.accordion-summary::before { content: 'expand_more'; font-family: 'Material Icons'; font-size: 24px; margin-right: 10px; color: rgba(0,0,0,.54); transform: rotate(-90deg); transition: transform .15s; font-feature-settings: 'liga'; }
+.accordion[open] > .accordion-summary::before { transform: none; }
+.accordion-body { padding: 0 16px 16px 42px; }
+
+/* Button group (outlined, joined): inner radii 0, -1px overlap */
+.btn-joined { display: inline-flex; }
+.btn-joined > .btn-outlined { border-radius: 0; }
+.btn-joined > .btn-outlined + .btn-outlined { margin-left: -1px; }
+.btn-joined > .btn-outlined:first-child { border-radius: 4px 0 0 4px; }
+.btn-joined > .btn-outlined:last-child { border-radius: 0 4px 4px 0; }
+.btn-joined > .btn-outlined:hover { position: relative; z-index: 1; }
+
+/* Copy button: small round icon button, 16px content_copy grey_50; copyable text shows it on row hover */
+.btn-copy { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 5px; border: 0; border-radius: 50%; background: none; color: var(--color-grey-50); cursor: pointer; font-family: 'Material Icons'; font-size: 16px; font-feature-settings: 'liga'; }
+.btn-copy:hover { background: rgba(0,0,0,.04); }
+.copyable { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.copyable > .text-cut { min-width: 0; }
+.copyable > .btn-copy { opacity: 0; transition: opacity .2s; }
+.copyable:hover > .btn-copy { opacity: 1; }
+.text-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Go-back header: 12px arrow_back_ios + body2, grey_50 */
+.page-back { display: inline-flex; align-items: center; gap: 4px; color: var(--color-grey-50); font-size: 14px; line-height: 20px; text-decoration: none; cursor: pointer; }
+.page-back::before { content: 'arrow_back_ios'; font-family: 'Material Icons'; font-size: 12px; font-feature-settings: 'liga'; }
+
+/* Table extras: expand cell 35px (expand_more grey_50); checkbox cell 35px pad-left 8; empty/loading row 128px */
+.synder-table .col-expand { width: 35px; padding: 0; text-align: center; color: var(--color-grey-50); }
+.synder-table .col-expand .material-icons { font-size: 24px; cursor: pointer; }
+.synder-table tr.row-expanded-child td { background: var(--color-white); }
+.synder-table .col-check { width: 35px; padding: 0 0 0 8px; }
+.synder-table td.table-empty { height: 128px; text-align: center; color: var(--color-grey-50); }
+
+/* Integration logo next to a name: 16px in options, 20px in text, gap 4 */
+.integration-name { display: inline-flex; align-items: center; gap: 4px; }
+.integration-logo { width: 20px; height: 20px; border-radius: 4px; flex-shrink: 0; }
+img.integration-logo { object-fit: contain; display: block; }   /* real logo: ui-kit/logos/<brand>-square.svg */
+/* Brand logos (Figma "Library_logos/UI kit", ui-kit/logos/). Full (wordmark) logos scale by height. */
+.brand-logo { display: inline-block; height: 24px; width: auto; vertical-align: middle; }
+.brand-logo--sm { height: 16px; }
+.brand-logo--lg { height: 32px; }
+.select-ms-option .integration-logo { width: 16px; height: 16px; }
+
+/* Full-screen loading: white .7 overlay, 100px spinner, "Loading" 36px */
+.loading-overlay { position: fixed; inset: 0; z-index: 1500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(255,255,255,.7); font-size: 36px; line-height: 44px; color: var(--text-primary); }
+.loading-overlay .spinner { width: 100px; height: 100px; border-width: 6px; }
+.loading-block { display: flex; align-items: center; justify-content: center; height: 232px; }
+/* Tabs directly above a table: one shared line, not two */
+.tabs + .table-wrap, .synder-tabs + .table-wrap, .tabs + .synder-table-wrap, .synder-tabs + .synder-table-wrap { border-top: 0; }
+
+/* ============================================================================
+   TOP BAR — production layout (measured on demo 2026-11-11)
+   Full width, 57px + 1px #C8C7CC bottom border. LEFT: the org selector lives IN the
+   top bar (230px, #F6F6F6, 1px #C8C7CC right border, same column as the sidebar) —
+   never in the sidebar below. RIGHT: balance meter, "How it works?", icon cells.
+   <header class="topbar topbar--app">
+     <div class="topbar-org"><span class="sidebar-org-avatar">DA</span><span class="topbar-org-name">Dasha Test Company</span><span class="material-icons">expand_more</span></div>
+     <div class="topbar-right">
+       <div class="topbar-balance"><span>Balance:</span> <b>10000</b><span class="topbar-meter"><span style="width:96%"></span></span></div>
+       <a class="topbar-link">How it works?</a>
+       <button class="topbar-icon"><span class="material-icons">notifications</span></button>
+       <button class="topbar-icon"><span class="material-icons">help_outline</span><span class="material-icons topbar-caret">expand_more</span></button>
+       <button class="topbar-icon"><span class="material-icons">person</span><span class="material-icons topbar-caret">expand_more</span></button>
+     </div>
+   </header>
+   ============================================================================ */
+.topbar.topbar--app { padding: 0 30px 0 0; justify-content: flex-start; }   /* 59px incl. 1px top + bottom #C8C7CC, like production */
+.topbar-org {
+  flex: 0 0 230px; align-self: stretch; display: flex; align-items: center; gap: 10px;
+  padding: 0 19px; background: var(--bg-sidebar); border-right: 1px solid var(--border-nav);
+  font-size: 14px; line-height: 20px; color: #000; cursor: pointer; min-width: 0;
+}
+.topbar-org .sidebar-org-avatar { width: 29px; height: 29px; background: #6AB186; color: #FAFAFA; }
+.topbar-org-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-org > .material-icons { font-size: 20px; color: #2F303A; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; height: 100%; gap: 0; }
+.topbar-balance { position: relative; display: flex; align-items: baseline; gap: 4px; margin-right: 16px; padding-bottom: 6px; font-size: 16px; color: var(--color-grey-50); white-space: nowrap; }
+.topbar-balance b { font-size: 18px; font-weight: 700; color: var(--color-nav-blue); }
+.topbar-meter { position: absolute; left: 0; right: 0; bottom: -2px; height: 5px; border-radius: 3px; background: #9EBDEB; overflow: hidden; }
+.topbar-meter > span { display: block; height: 100%; background: var(--color-nav-blue); }
+.topbar-link { font-size: 16px; color: var(--color-primary) !important; text-decoration: none; margin-right: 15px; cursor: pointer; }
+.topbar-icon {
+  display: inline-flex; align-items: center; justify-content: center; height: 57px; min-width: 60px; padding: 0 15px;
+  border: 0; background: none; cursor: pointer; color: var(--color-nav-blue);
+}
+.topbar-icon > .material-icons { font-size: 30px; color: var(--color-nav-blue); }
+.topbar-icon > .material-icons.topbar-caret { font-size: 24px; margin-left: -2px; }
+.topbar-icon:hover { background: var(--color-grey-5); }
+/* With the org in the top bar the sidebar starts with the nav items */
+.topbar--app ~ * .sidebar-org, .topbar--app + * .sidebar-org { display: none; }
+
+</style>
+<style>
+body{margin:0}
+.navbtn{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 16px;font:14px/20px Roboto,sans-serif;color:var(--text-primary);border-radius:4px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+const ITEMS0 = [
+  { id: 'i1', label: 'Sourdough Loaf 800g', sku: 'SD-800', oh: 42 }, { id: 'i2', label: 'Rye Loaf 700g', sku: 'RYE-700', oh: 18 },
+  { id: 'i3', label: 'Baguette Classic', sku: 'BAG-01', oh: 64 }, { id: 'i4', label: 'Croissant Box (6)', sku: 'CRO-6', oh: 25 },
+  { id: 'i5', label: 'Bread Knife', sku: 'KNF-01', oh: 9 }, { id: 'i6', label: 'Linen Bread Bag', sku: 'BAG-LIN', oh: 31 },
+  { id: 'i7', label: 'Sourdough Starter Kit', sku: 'STK-01', oh: 12 },
+  { id: 'c1', label: 'Coffee Ethiopia Yirgacheffe 250g', sku: 'CF-ETH-250', oh: 20 }, { id: 'c2', label: 'Coffee Colombia Huila 250g', sku: 'CF-COL-250', oh: 15 },
+  { id: 'c3', label: 'Coffee Brazil Cerrado 250g', sku: 'CF-BRA-250', oh: 33 }, { id: 'c4', label: 'Coffee Kenya AA 250g', sku: 'CF-KEN-250', oh: 8 },
+  { id: 'c5', label: 'Coffee Guatemala 250g', sku: 'CF-GUA-250', oh: 11 }, { id: 'c6', label: 'Coffee House Blend 250g', sku: 'CF-HB-250', oh: 40 },
+  { id: 'c7', label: 'Coffee House Blend 1kg', sku: 'CF-HB-1K', oh: 6 }, { id: 'c8', label: 'Coffee Decaf 250g', sku: 'CF-DEC-250', oh: 14 },
+  { id: 'c9', label: 'Coffee Espresso Roast 250g', sku: 'CF-ESP-250', oh: 22 }, { id: 'c10', label: 'Coffee Espresso Roast 1kg', sku: 'CF-ESP-1K', oh: 5 }
+];
+const COFFEE = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'];
+const ROWS0 = [
+  { id: 1, name: 'Sourdough loaf 800 g', sku: 'SD-800', src: 'Shopify', sold: 312, cost: '$2.40', ver: 1, item: 'i1', how: 'sku' },
+  { id: 2, name: 'Sourdough loaf 800 g', sku: 'SD-800', src: 'Amazon', sold: 87, cost: '$2.40', ver: 1, item: 'i1', how: 'sku' },
+  { id: 3, name: 'Rye loaf', sku: 'RYE-700', src: 'Shopify', sold: 64, cost: '$2.10', ver: 1, item: 'i2', how: 'sku' },
+  { id: 4, name: 'Baguette', sku: 'BAG-01', src: 'Shopify', sold: 1410, cost: '$0.60', ver: 1, item: 'i3', how: 'sku' },
+  { id: 5, name: 'Croissants, box of 6', sku: 'CRO-BOX-6', src: 'Shopify', sold: 128, cost: '$3.30', ver: 1, item: '', suggest: 'i4' },
+  { id: 6, name: 'Bread knife', sku: 'KNIFE-1', src: 'Amazon', sold: 14, cost: '$7.80', ver: 0, item: '', suggest: 'i5' },
+  { id: 7, name: 'Coffee beans', sku: 'COFFEE', src: 'Shopify', sold: 96, cost: '$5.20', ver: 1, item: '', cands: COFFEE },
+  { id: 8, name: 'Coffee subscription', sku: 'SUB-COF', src: 'Stripe', sold: 54, cost: '$5.20', ver: 0, item: '', cands: ['c6', 'c7'] },
+  { id: 9, name: 'Linen bread bag', sku: 'BAG-LIN', src: 'Shopify', sold: 23, cost: '$3.10', ver: 1, item: 'i6', how: 'sku' },
+  { id: 10, name: 'Starter kit', sku: 'KIT-START', src: 'Shopify', sold: 17, cost: '$6.00', ver: 0, item: '' },
+  { id: 11, name: 'Baking class ticket', sku: 'CLASS-01', src: 'Stripe', sold: 9, cost: '$0.00', ver: 0, item: '' },
+  { id: 12, name: 'Gift card $50', sku: 'No SKU', src: 'Shopify', sold: 19, cost: '$0.00', ver: 0, item: '' }
+];
+const DIMS = [
+  { id: 'wh', label: 'Warehouse', opts: ['Default (Main)', 'Main (WH-01)', 'East coast (WH-02)'] },
+  { id: 'loc', label: 'Location', opts: ['Default', 'Bakery shop', 'Online store'] },
+  { id: 'unit', label: 'Unit of measure', opts: ['Default (each)', 'Each', 'Box', 'kg'] }
+];
+const LOGO = { Shopify: ['S', '#95BF47'], Amazon: ['a', '#FF9900'], Stripe: ['S', '#635BFF'] };
+const HOW = { sku: 'Matched by SKU', name: 'Suggestion saved', you: 'Mapped by you' };
+const NOTES = {
+  'QuickBooks Online': 'Quantities post as inventory adjustments. QuickBooks Online then calculates COGS itself, so Synder stops posting COGS for these products.',
+  'Xero': 'Xero has no stock adjustments, so each summary adds a $0 invoice for units sold and a $0 bill for returns. No amounts change.',
+  'Sage Intacct': 'Quantities post to the default warehouse below. You can change it per product.'
+};
+const fmt = (n) => n.toLocaleString('en-US');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let S;
+let toastTimer;
+function initPM() {
+  const drafts = {};
+  ROWS0.forEach((r) => { if (r.suggest) drafts[r.id] = r.suggest; });
+  return { items: ITEMS0.slice(), rows: ROWS0.map((r) => ({ ...r })), drafts, tab: 'review', q: '', src: 'all', qP: '', srcP: 'all', sel: {}, openId: null, menuId: null, dimOpen: false, dims: {}, cq: '', create: null, crName: '', crSku: '' };
+}
+function reset(keep) {
+  const k = keep || {};
+  S = {
+    v: k.v || '1', acct: k.acct || 'QuickBooks Online', canCreate: k.canCreate !== undefined ? k.canCreate : true, whenOff: k.whenOff || 'show',
+    page: (k.v || '1') === '1' ? 'products' : 'mappings', back: null, invOn: false, tab3: 'acc', toast: '', pm: initPM()
+  };
+}
+function flash(msg) { S.toast = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 5000); }
+
+// ---------- product mapping helpers ----------
+const P = () => S.pm;
+const statusOf = (r) => (r.item === 'skip' ? 'skip' : r.item ? 'mapped' : (r.suggest || r.cands) ? 'review' : 'none');
+const value = (r) => (Object.prototype.hasOwnProperty.call(P().drafts, r.id) ? P().drafts[r.id] : r.item);
+const changed = (r) => value(r) !== r.item;
+const itemOf = (id) => P().items.find((x) => x.id === id);
+const meta = (it) => esc(it.sku) + ' · Inventory · On hand ' + fmt(it.oh);
+function counts() {
+  const c = { review: 0, none: 0, mapped: 0 };
+  P().rows.forEach((r) => { const st = statusOf(r); if (st === 'skip') c.mapped += 1; else c[st] += 1; });
+  return c;
+}
+function setDrafts(ids, v) {
+  ids.forEach((id) => { P().drafts[id] = v; });
+  Object.assign(P(), { sel: {}, openId: null, menuId: null, cq: '' });
+}
+function save() {
+  let n = 0;
+  P().rows = P().rows.map((r) => {
+    if (!changed(r)) return r;
+    n += 1;
+    const v = value(r);
+    return { ...r, item: v, how: v === '' || v === 'skip' ? '' : v === r.suggest ? 'name' : 'you' };
+  });
+  const d = {};
+  P().rows.forEach((r) => { if (!r.item && r.suggest) d[r.id] = r.suggest; });
+  P().drafts = d;
+  flash('Saved ' + n + ' mappings');
+}
+function doCreate() {
+  const c = P().create;
+  c.ids.forEach((rid) => {
+    const r = P().rows.find((x) => x.id === rid);
+    const id = 'n' + rid;
+    P().items.push({ id, label: c.ids.length === 1 ? P().crName : r.name, sku: c.ids.length === 1 ? P().crSku : r.sku, oh: 0 });
+    P().drafts[rid] = id;
+  });
+  P().create = null; P().sel = {};
+  flash((c.ids.length === 1 ? P().crName + ' was' : c.ids.length + ' items were') + ' created in ' + S.acct + '. Save mappings to link them.');
+}
+function visibleRows() {
+  const p = P();
+  const q = p.q.trim().toLowerCase();
+  const inTab = (r) => { const st = statusOf(r); if (p.tab === 'all') return true; if (p.tab === 'mapped') return st === 'mapped' || st === 'skip'; return st === p.tab; };
+  return p.rows.filter((r) => inTab(r) && (p.src === 'all' || r.src === p.src) && (!q || r.name.toLowerCase().includes(q) || r.sku.toLowerCase().includes(q)));
+}
+
+// ---------- product mapping table ----------
+function renderTable(o) {
+  const p = P(); const acct = esc(S.acct);
+  const c = counts();
+  const vis = visibleRows();
+  const tabs = [['all', 'All', p.rows.length, ''], ['review', 'Needs review', c.review, 'yellow'], ['none', 'Not mapped', c.none, 'red'], ['mapped', 'Mapped', c.mapped, '']];
+  const selIds = Object.keys(p.sel).filter((k) => p.sel[k]).map(Number);
+  const creatable = p.rows.filter((r) => selIds.includes(r.id) && !value(r));
+  const nChanges = p.rows.filter(changed).length;
+  const dimCols = DIMS.filter((d) => p.dims[d.id]);
+  const groupView = o.groupMapped && p.tab === 'mapped';
+  let h = '';
+  h += `<div class="synder-filter-bar" style="margin-bottom:16px"><div class="synder-filter-bar-fields">
+<div class="form-field" style="width:260px"><label class="form-label" for="pm-q">Search</label><input class="input input-search" id="pm-q" placeholder="Name or SKU" value="${esc(p.qP)}"></div>
+<div class="form-field" style="width:260px"><label class="form-label" for="pm-src">Imported from</label><select class="select" id="pm-src">${['all', 'Shopify', 'Amazon', 'Stripe'].map((s) => `<option value="${s}" ${p.srcP === s ? 'selected' : ''}>${s === 'all' ? 'All' : 'my_great_bread (' + s + ')'}</option>`).join('')}</select></div>
+</div><div class="synder-filter-bar-actions"><button class="btn" data-a="apply">Apply</button><button class="btn-outlined" data-a="resetF">Reset filters</button></div></div>`;
+  h += `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border-default);margin-bottom:8px">
+<div class="tabs" role="tablist" style="padding:0;margin:0;border-bottom:0">${tabs.map(([id, label, n, tone]) => {
+    const cs = tone === 'yellow' && n ? 'background:var(--color-status-yellow-bg);color:var(--color-yellow)' : tone === 'red' && n ? 'background:var(--color-status-red-bg);color:var(--color-red)' : '';
+    return `<div class="tab ${p.tab === id ? 'active' : ''}" role="tab" tabindex="0" aria-selected="${p.tab === id}" data-a="tab" data-id="${id}">${label} <span class="tab-count" style="${cs}">${n}</span></div>`;
+  }).join('')}</div>
+<div style="display:flex;gap:8px;padding-bottom:8px;position:relative">
+<button class="btn-outlined btn-dropdown" aria-expanded="${p.dimOpen}" data-a="toggleDim">Dimensions</button>
+${p.dimOpen ? `<div class="dropdown-menu show" style="right:140px;left:auto;top:40px;width:240px;z-index:130"><div class="text-secondary" style="padding:6px 12px">Show optional fields</div>${DIMS.map((d) => `<label class="dropdown-item"><input class="checkbox" type="checkbox" data-a="dim" data-id="${d.id}" ${p.dims[d.id] ? 'checked' : ''}><span>${d.label}</span></label>`).join('')}</div>` : ''}
+<button class="btn" data-a="save" ${nChanges ? '' : 'disabled'}>Save mappings</button>
+</div></div>`;
+  if (selIds.length) {
+    h += `<div style="display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--color-primary-10);border-radius:4px;margin-bottom:8px"><span style="flex:1">${selIds.length} selected</span>
+${S.canCreate && creatable.length ? `<button class="btn-outlined" data-a="bulkCreate">Create ${creatable.length} items in ${acct}</button>` : ''}
+<button class="btn-outlined" data-a="bulkSkip">Don't sync quantity</button><button class="btn-outlined" data-a="bulkUnmap">Unmap</button><button class="btn-text" data-a="clearSel">Clear selection</button></div>`;
+  }
+  if (nChanges) h += `<div class="alert alert-info" style="margin-bottom:8px"><span class="material-icons">info</span><span>${nChanges} unsaved changes. Click Save mappings to apply them.</span></div>`;
+  if (groupView) {
+    const by = {};
+    p.rows.filter((r) => r.item && r.item !== 'skip').forEach((r) => { (by[r.item] = by[r.item] || []).push(r); });
+    h += `<div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>${acct} item</th><th>Products sold</th><th class="col-amount">Sold, 30 days</th><th class="col-amount">On hand in ${acct}</th></tr></thead><tbody>`;
+    Object.keys(by).forEach((k) => {
+      const it = itemOf(k);
+      h += `<tr><td style="vertical-align:top;padding-top:14px">${esc(it.label)}<span class="cell-subtext">${esc(it.sku)}</span></td><td style="padding:8px 12px">${by[k].map((r) => esc(r.name + ' · ' + r.src)).join('<br>')}</td><td class="col-amount" style="vertical-align:top;padding-top:14px">${fmt(by[k].reduce((a, r) => a + r.sold, 0))}</td><td class="col-amount" style="vertical-align:top;padding-top:14px">${fmt(it.oh)}</td></tr>`;
+    });
+    h += '</tbody></table></div>';
+    return h;
+  }
+  const allSel = vis.length > 0 && vis.every((r) => p.sel[r.id]);
+  h += `<div class="table-wrap" style="overflow:visible"><table class="synder-table table--lg"><thead><tr>
+<th class="col-check"><input class="checkbox" type="checkbox" aria-label="Select all" data-a="selAll" ${allSel ? 'checked' : ''}></th><th>Product</th><th>Imported from</th>
+${o.withCost ? '<th class="col-amount">Cost</th><th>Verification status</th>' : ''}<th class="col-amount">Sold, 30 days</th><th>${acct} item</th>
+${dimCols.map((d) => `<th>${d.label}</th>`).join('')}<th>Mapping status</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead><tbody>`;
+  vis.forEach((r) => {
+    const st = statusOf(r); const v = value(r); const dirty = changed(r);
+    const it = v && v !== 'skip' ? itemOf(v) : null;
+    const others = it ? p.rows.filter((x) => value(x) === v && x.id !== r.id) : [];
+    let ctl = 'Search or start typing…'; let ctlS = 'color:var(--text-placeholder)';
+    if (it) { ctl = it.label; ctlS = ''; } else if (v === 'skip') { ctl = "Don't sync quantity"; ctlS = 'color:var(--text-secondary)'; } else if (r.cands) { ctl = r.cands.length + ' possible items, choose one'; ctlS = 'color:var(--color-yellow)'; }
+    const sub = it ? 'On hand ' + fmt(it.oh) + (others.length ? ' · Also used by ' + others.map((x) => x.name + ' (' + x.src + ')').join(', ') : '') : '';
+    let how = st === 'mapped' ? HOW[r.how] || '' : st === 'review' && r.cands ? 'Several items match' : '';
+    if (st === 'review' && r.suggest && v === r.suggest) how = 'Suggested by name. Save to confirm';
+    if (dirty && !(st === 'review' && v === r.suggest)) how = v === '' ? 'Will be unmapped on save' : 'Changed, not saved';
+    const stText = { mapped: 'Mapped', skip: 'Quantity not synced', review: 'Needs review', none: 'Not mapped' }[st];
+    const stCls = { mapped: 'status-green', skip: 'status-grey', review: 'status-yellow', none: 'status-red' }[st];
+    const rowS = dirty ? 'background:var(--color-primary-5)' : st === 'none' || st === 'review' ? 'background:var(--color-yellow-light)' : '';
+    const lg = LOGO[r.src];
+    h += `<tr style="${rowS}"><td class="col-check"><input class="checkbox" type="checkbox" aria-label="Select ${esc(r.name)}" data-a="sel" data-id="${r.id}" ${p.sel[r.id] ? 'checked' : ''}></td>
+<td>${esc(r.name)}<span class="cell-subtext">${esc(r.sku)}</span></td>
+<td><span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span aria-hidden="true" style="width:20px;height:20px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;background:${lg[1]}">${lg[0]}</span>my_great_bread (${r.src})</span></td>
+${o.withCost ? `<td class="col-amount">${r.cost}</td><td><span class="status ${r.ver ? 'status-green' : 'status-grey'}">${r.ver ? 'Verified' : 'Unverified'}</span></td>` : ''}
+<td class="col-amount">${fmt(r.sold)}</td><td style="position:relative;padding-top:8px;padding-bottom:8px;width:300px">`;
+    if (p.openId === r.id) {
+      const cq = p.cq.trim().toLowerCase();
+      const match = (x) => !cq || x.label.toLowerCase().includes(cq) || x.sku.toLowerCase().includes(cq);
+      const sugg = (r.cands || (r.suggest ? [r.suggest] : [])).map(itemOf).filter(match);
+      const sIds = sugg.map((x) => x.id);
+      const all = p.items.filter((x) => match(x) && !sIds.includes(x.id)).slice(0, 8);
+      const opt = (x) => `<button class="dropdown-item" role="option" data-a="pick" data-id="${x.id}" style="width:100%;border:0;background:none;text-align:left;flex-direction:column;align-items:flex-start;gap:0;font-family:inherit"><span>${esc(x.label)}</span><span class="text-secondary">${meta(x)}</span></button>`;
+      h += `<input class="input" id="pm-combo" style="width:280px;border-color:var(--color-primary)" placeholder="Search or start typing…" value="${esc(p.cq)}" aria-label="Search items">
+<div class="dropdown-menu show" role="listbox" style="width:380px;max-height:380px;overflow-y:auto;z-index:120;top:48px;left:12px">
+${sugg.length ? `<div class="text-secondary" style="padding:6px 12px">Suggested · ${sugg.length}</div>${sugg.map(opt).join('')}<div class="dropdown-divider"></div><div class="text-secondary" style="padding:6px 12px">All items</div>` : ''}
+${all.map(opt).join('')}${!sugg.length && !all.length ? `<div class="text-secondary" style="padding:6px 12px">No items match "${esc(p.cq)}"</div>` : ''}
+<div class="dropdown-divider"></div>
+${S.canCreate ? `<button class="dropdown-item" data-a="comboCreate" style="width:100%;border:0;background:none;color:var(--color-primary);font-family:inherit"><span class="material-icons" style="font-size:20px">add</span>Create in ${acct}</button>` : ''}
+<button class="dropdown-item" data-a="comboSkip" style="width:100%;border:0;background:none;font-family:inherit"><span class="material-icons" style="font-size:20px">block</span>Don't sync quantity</button></div>`;
+    } else {
+      h += `<button class="select" data-a="open" data-id="${r.id}" aria-haspopup="listbox" style="width:280px;text-align:left;display:flex;align-items:center;cursor:pointer;background-color:#fff"><span style="${ctlS};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ctl)}</span></button>`;
+    }
+    if (sub) h += `<span class="cell-subtext" style="margin-top:2px">${esc(sub)}</span>`;
+    h += '</td>';
+    dimCols.forEach((d) => { h += `<td><select class="select" style="width:160px" aria-label="${d.label} for ${esc(r.name)}">${d.opts.map((x) => `<option>${x}</option>`).join('')}</select></td>`; });
+    h += `<td><span class="status ${stCls}">${stText}</span>${how ? `<span class="cell-subtext" style="${dirty ? 'color:var(--color-primary)' : ''}">${how}</span>` : ''}</td>
+<td class="col-actions" style="position:relative"><button class="btn-icon" aria-label="Actions for ${esc(r.name)}" data-a="menu" data-id="${r.id}"><span class="material-icons">more_horiz</span></button>
+${p.menuId === r.id ? `<div class="dropdown-menu show" style="right:8px;left:auto;z-index:120;width:200px"><div class="dropdown-item" role="menuitem" tabindex="0" data-a="change" data-id="${r.id}">Change item</div>${v ? `<div class="dropdown-item" role="menuitem" tabindex="0" data-a="unmap" data-id="${r.id}">Unmap</div>` : ''}<div class="dropdown-item" role="menuitem" tabindex="0" data-a="skip" data-id="${r.id}">Don't sync quantity</div></div>` : ''}</td></tr>`;
+  });
+  h += '</tbody></table>';
+  if (!vis.length) h += `<div class="empty-state"><div class="material-icons empty-state-icon">check_circle</div><div class="empty-state-title">${p.tab === 'review' ? 'Nothing to review' : p.tab === 'none' ? 'Every product is mapped' : 'No products match these filters'}</div></div>`;
+  h += '</div>';
+  return h;
+}
+function renderCreate() {
+  const c = P().create; if (!c) return '';
+  const acct = esc(S.acct); const one = c.ids.length === 1;
+  const list = P().rows.filter((r) => c.ids.includes(r.id)).map((r) => esc(r.name + ' · ' + r.sku)).join('<br>');
+  return `<div class="synder-overlay" style="z-index:1000"><div class="modal modal-md" role="dialog" aria-label="Create items">
+<div class="synder-modal-header"><span>${one ? 'Create in ' + acct : 'Create ' + c.ids.length + ' items in ' + acct}</span><button class="modal-close" aria-label="Close" data-a="closeCreate"><span class="material-icons">close</span></button></div>
+<div class="synder-modal-body" style="display:flex;flex-direction:column;gap:16px">
+${one ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px"><div class="form-field"><label class="form-label" for="cr-name">Name</label><input class="input" id="cr-name" value="${esc(P().crName)}"></div><div class="form-field"><label class="form-label" for="cr-sku">SKU</label><input class="input" id="cr-sku" value="${esc(P().crSku)}"></div></div>`
+    : `<div><div class="form-label">Products</div><div>${list}</div><div class="form-hint">Each item gets the product's name and SKU.</div></div>`}
+<div class="form-field"><label class="form-label" for="cr-type">Item type</label><input class="input" id="cr-type" value="Inventory" readonly style="background:var(--color-grey-5)"></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px"><div class="form-field"><label class="form-label" for="cr-asset">Inventory asset account</label><select class="select" id="cr-asset"><option>Inventory Asset</option><option>Inventory – Finished goods</option></select></div><div class="form-field"><label class="form-label" for="cr-inc">Income account</label><select class="select" id="cr-inc"><option>Sales of Product Income</option><option>Online Sales</option></select></div></div>
+<div class="form-field"><label class="form-label" for="cr-cogs">COGS account</label><select class="select" id="cr-cogs"><option>Cost of Goods Sold</option><option>COGS – Bakery</option></select></div>
+<div class="alert alert-warning" style="margin:0"><span class="material-icons">warning</span><span>Opening quantity is 0. Set it in ${acct} before the first summary syncs, or on-hand goes negative.</span></div></div>
+<div class="synder-modal-footer"><button class="btn-outlined" data-a="closeCreate">Cancel</button><button class="btn" data-a="doCreate">${one ? 'Create in ' + acct : 'Create ' + c.ids.length + ' items'}</button></div></div></div>`;
+}
+
+// ---------- app shell ----------
+function sidebar() {
+  const v = S.v; const page = S.page;
+  const child = (label, a, on) => `<a class="sidebar-item sidebar-item--child ${on ? 'active' : ''}" href="#" data-a="${a}"><span>${label}</span>${label === 'Product mapping' ? '<span class="sidebar-badge">New</span>' : ''}</a>`;
+  const mappingOpen = v !== '1';
+  let m = `<a class="sidebar-item sidebar-item--group ${mappingOpen ? 'open' : ''}"><span class="material-icons">sync_alt</span><span>Mapping</span><span class="material-icons sidebar-chevron">${mappingOpen ? 'expand_less' : 'expand_more'}</span></a>`;
+  if (mappingOpen) {
+    m += child('Mappings list', 'goMappings', page === 'mappings');
+    m += '<a class="sidebar-item sidebar-item--child"><span>Groups</span></a>';
+    if (v === '2' && (S.invOn || S.whenOff === 'show')) m += child('Product mapping', 'goMap', page === 'product');
+  }
+  return `<nav class="sidebar sidebar--notch" aria-label="Main">
+<a class="sidebar-item"><span class="material-icons">dashboard</span><span>Dashboard</span></a>${m}
+<a class="sidebar-item sidebar-item--group"><span class="material-icons">swap_horiz</span><span>Summaries</span><span class="material-icons sidebar-chevron">expand_more</span></a>
+<a class="sidebar-item sidebar-item--group"><span class="material-icons">vertical_split</span><span>Reconciliation</span><span class="material-icons sidebar-chevron">expand_more</span></a>
+<a class="sidebar-item"><span class="material-icons">event</span><span>Period lock</span><span class="sidebar-badge sidebar-badge--beta">Beta</span></a>
+<a class="sidebar-item ${v === '1' ? 'active' : ''}" href="#" data-a="${v === '1' ? 'goProducts' : 'noop'}"><span class="material-icons">shopping_cart</span><span>Products and services</span></a>
+<a class="sidebar-item sidebar-item--group"><span class="material-icons">monetization_on</span><span>Revenue recognition</span><span class="material-icons sidebar-chevron">expand_more</span></a>
+<a class="sidebar-item"><span class="material-icons">smart_toy</span><span>AI workflows</span></a>
+<a class="sidebar-item" href="#" data-a="goSettings"><span class="material-icons">settings</span><span>Settings</span></a></nav>`;
+}
+const ACC_TABLE = `<div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>Group</th><th>Account subtype</th><th>Payment gateway</th><th>Integration</th><th>Account</th></tr></thead><tbody>
+<tr><td>Invoices</td><td>Accounts Receivable</td><td>Online Sales</td><td>my_great_bread (Shopify)</td><td>Accounts Receivable (A/R)</td></tr>
+<tr><td>Clearing</td><td>Clearing</td><td>Online Sales</td><td>my_great_bread (Shopify)</td><td>Shopify Clearing</td></tr>
+<tr><td>Fees</td><td>Commissions and Fees</td><td>Online Sales</td><td>my_great_bread (Shopify)</td><td>Merchant Fees</td></tr>
+<tr><td>Sales</td><td>Income</td><td>Online Sales</td><td>my_great_bread (Shopify)</td><td>Sales of Product Income</td></tr></tbody></table></div>`;
+const promo = (where) => `<div class="alert alert-info"><span class="material-icons">inventory_2</span><span style="flex:1">New: sync quantities sold to ${esc(S.acct)}, not only money. Enable it in Settings › ${where}.</span><button class="btn-text" data-a="goSettings">Open settings</button></div>`;
+function mainContent() {
+  const acct = esc(S.acct); const v = S.v;
+  if (v === '1') {
+    let h = `<div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">Products and services</h1><p class="synder-page-subtitle">Track product costs for COGS${S.invOn ? ' and match each product with a ' + acct + ' item for quantities sold' : ''}.</p></div><div class="synder-page-actions"><button class="btn-outlined">Export CSV</button><button class="btn-outlined">Import</button><button class="btn">Add product</button></div></div><div class="synder-list-block">`;
+    if (!S.invOn) {
+      h += promo('Products and services') + `<div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>Product</th><th>Product category</th><th>Imported from</th><th class="col-amount">Sales price</th><th class="col-amount">Cost</th><th>Verification status</th></tr></thead><tbody>
+<tr><td>Sourdough loaf 800 g<span class="cell-subtext">SD-800</span></td><td>Bread</td><td>my_great_bread (Shopify)</td><td class="col-amount">$9.00</td><td class="col-amount">$2.40</td><td><span class="status status-green">Verified</span></td></tr>
+<tr><td>Baguette<span class="cell-subtext">BAG-01</span></td><td>Bread</td><td>my_great_bread (Shopify)</td><td class="col-amount">$3.50</td><td class="col-amount">$0.60</td><td><span class="status status-green">Verified</span></td></tr>
+<tr><td>Coffee beans<span class="cell-subtext">COFFEE</span></td><td>Coffee</td><td>my_great_bread (Shopify)</td><td class="col-amount">$14.00</td><td class="col-amount">$5.20</td><td><span class="status status-green">Verified</span></td></tr>
+<tr><td>Gift card $50<span class="cell-subtext">No SKU</span></td><td>Gift cards</td><td>my_great_bread (Shopify)</td><td class="col-amount">$50.00</td><td class="col-amount">$0.00</td><td><span class="status status-grey">Unverified</span></td></tr></tbody></table></div>`;
+    } else h += renderTable({ withCost: true, groupMapped: false });
+    return h + '</div>';
+  }
+  if (v === '2' && S.page === 'product') {
+    let h = `<div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">Product mapping</h1><p class="synder-page-subtitle">Tell Synder which ${acct} item each product you sell belongs to, so summaries can sync quantities sold.</p></div>${S.invOn ? '<div class="synder-page-actions"><button class="btn-outlined" data-a="goSettings">Settings</button><button class="btn-outlined">Export CSV</button><button class="btn-outlined">Import</button></div>' : ''}</div>`;
+    if (!S.invOn) {
+      return h + `<div class="table-wrap" style="margin-top:24px"><div class="empty-state"><div class="material-icons empty-state-icon">inventory_2</div><div class="empty-state-title">Sync quantities sold</div><div class="empty-state-desc">Each summary will also sync the units sold, so stock in ${acct} stays up to date. Synder matches your products with ${acct} items by SKU and name.</div><button class="btn" data-a="turnOn">Enable and match products</button></div></div>`;
+    }
+    return h + '<div class="synder-list-block">' + renderTable({ withCost: false, groupMapped: true }) + '</div>';
+  }
+  // Mappings list (v2 and v3)
+  let h = `<div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">Mappings list</h1><p class="synder-page-subtitle">Create mappings between transactions and your Chart of Accounts${v === '3' && S.invOn ? ', and between the products you sell and your ' + acct + ' items' : ''}.</p></div><div class="synder-page-actions"><button class="btn-outlined">Export CSV</button></div></div><div class="synder-list-block">`;
+  if (!S.invOn && (v === '3' || S.whenOff === 'hide')) h += promo('Mapping');
+  if (v === '3' && S.invOn) {
+    h += `<div class="tabs" role="tablist"><div class="tab ${S.tab3 === 'acc' ? 'active' : ''}" role="tab" tabindex="0" data-a="tab3" data-id="acc">Accounts</div><div class="tab ${S.tab3 === 'prod' ? 'active' : ''}" role="tab" tabindex="0" data-a="tab3" data-id="prod">Products <span class="sidebar-badge">New</span></div></div>`;
+    if (S.tab3 === 'prod') return h + renderTable({ withCost: false, groupMapped: false }) + '</div>';
+  }
+  return h + ACC_TABLE + '</div>';
+}
+function settingsOverlay() {
+  const acct = esc(S.acct); const v1 = S.v === '1';
+  const c = counts();
+  const box = (title, desc, label) => `<div class="box box--white" style="flex-direction:column;padding:0;margin-bottom:16px"><div style="padding:16px"><div class="font-500">${title}</div><div class="text-secondary">${desc}</div></div><div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--border-default)"><span>${label}</span><span class="toggle"></span></div></div>`;
+  const where = v1 ? 'the Products and services page' : S.v === '2' ? 'the Product mapping page' : 'Mappings list › Products';
+  let h = `<div class="overlay"><div class="overlay-header"><div class="overlay-header-left"><button class="btn-icon" aria-label="Close settings" data-a="closeSettings"><span class="material-icons">close</span></button><span class="overlay-header-divider"></span><span class="overlay-header-title">Settings (My Great Bread)</span></div></div>
+<div class="overlay-body" style="display:flex;gap:48px;flex-wrap:wrap"><div style="flex:0 0 220px;padding-top:8px">
+<div class="navbtn">General</div><div class="navbtn" ${!v1 ? 'style="background:var(--color-primary-10)"' : ''}>Mapping</div><div class="navbtn" ${v1 ? 'style="background:var(--color-primary-10)"' : ''}>Products and services</div><div class="navbtn" style="margin-top:40px">Go to Organization settings</div></div>
+<div style="flex:999 1 480px;min-width:0;max-width:760px;padding-top:8px">`;
+  if (v1) {
+    h += `<h2 style="margin:0;font-size:20px;line-height:28px;font-weight:400">Products and services</h2><p class="text-secondary" style="margin:4px 0 24px">Use this feature to track the costs of the goods you're selling and map those costs to the relevant accounts in your books. <a class="link" href="#" data-a="noop">Learn more</a></p>`;
+    h += box('Unverified products', "When enabled, summaries with unverified products will be flagged as 'Attention required' and won't sync until those products are verified on the Products and services tab.", 'Block sync for summaries with unverified products');
+  } else {
+    h += '<h2 style="margin:0 0 24px;font-size:20px;line-height:28px;font-weight:400">Mapping</h2>';
+    h += box('Grouping settings', 'Existing section: how summary lines are grouped for account mapping.', 'Group by product name/SKU');
+  }
+  h += `<div class="box box--white" style="flex-direction:column;padding:0"><div style="padding:16px"><div style="display:flex;gap:8px;align-items:center"><span class="font-500">Quantities sold</span><span class="badge-new">New</span></div>
+<div class="text-secondary">When enabled, each summary also syncs the units sold, so stock in ${acct} stays up to date. You match products with ${acct} items on ${where}. Summaries with unmapped products won't sync.</div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--border-default)"><span>Sync quantities sold</span><button class="toggle ${S.invOn ? 'on' : ''}" role="switch" aria-checked="${S.invOn}" aria-label="Sync quantities sold" data-a="toggleInv" style="border:0;padding:0"></button></div>`;
+  if (S.invOn) {
+    h += `<div style="padding:12px 16px 0;border-top:1px solid var(--border-default)"><div class="alert alert-warning"><span class="material-icons">warning</span><span>${NOTES[S.acct]}</span></div>
+${S.acct === 'Sage Intacct' ? '<div class="form-field" style="width:320px;margin-bottom:16px"><label class="form-label" for="wh">Default warehouse</label><select class="select" id="wh"><option>Main (WH-01)</option><option>East coast (WH-02)</option></select></div>' : ''}
+<div style="margin-bottom:12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap"><span>${c.mapped} of ${P().rows.length} products mapped. ${c.review} need review and ${c.none} aren't mapped.</span><button class="btn-outlined" data-a="goMap">Review products</button></div></div>`;
+  }
+  return h + '</div></div></div></div>';
+}
+function protoBar() {
+  const seg = (a, cur, opts) => opts.map(([val, label]) => `<button data-a="${a}" data-id="${val}" style="border:0;border-radius:4px;padding:2px 8px;cursor:pointer;font:14px/20px Roboto,sans-serif;background:${cur === val ? '#fff' : 'transparent'};color:${cur === val ? '#1A1B24' : '#fff'}">${label}</button>`).join('');
+  return `<div style="background:#1A1B24;color:#fff;padding:8px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font:14px/20px Roboto,sans-serif">
+<b>DIS-507 · Quantities sold prototype</b>
+<span style="display:inline-flex;gap:4px;background:#33343F;padding:2px;border-radius:4px">${seg('ver', S.v, [['1', 'Version 1 · Products and services'], ['2', 'Version 2 · Product mapping page'], ['3', 'Version 3 · Tab in Mappings list']])}</span>
+<span style="display:inline-flex;gap:4px;background:#33343F;padding:2px;border-radius:4px">${seg('acct', S.acct, [['QuickBooks Online', 'QBO'], ['Xero', 'Xero'], ['Sage Intacct', 'Sage Intacct']])}</span>
+<span>Create items: <span style="display:inline-flex;gap:4px;background:#33343F;padding:2px;border-radius:4px">${seg('cc', String(S.canCreate), [['true', 'On'], ['false', 'Off']])}</span></span>
+${S.v === '2' ? `<span>When disabled: <span style="display:inline-flex;gap:4px;background:#33343F;padding:2px;border-radius:4px">${seg('whenOff', S.whenOff, [['show', 'Show page'], ['hide', 'Hide page']])}</span></span>` : ''}
+<button data-a="resetAll" style="margin-left:auto;border:1px solid #fff;background:none;color:#fff;border-radius:4px;padding:2px 10px;cursor:pointer;font:14px/20px Roboto,sans-serif">Reset</button></div>`;
+}
+function render() {
+  const app = document.getElementById('app');
+  const focusId = document.activeElement && document.activeElement.id;
+  const caret = focusId && document.activeElement.selectionStart;
+  const p = P();
+  const anyOpen = p.openId !== null || p.menuId !== null || p.dimOpen;
+  let h = protoBar();
+  if (S.page === 'settings') h += settingsOverlay();
+  else {
+    h += `<div class="synder-app"><header class="topbar topbar--app"><div class="topbar-org"><span class="sidebar-org-avatar">MG</span><span class="topbar-org-name">My Great Bread</span><span class="material-icons">expand_more</span></div><div class="topbar-right"><div class="topbar-balance"><span>Balance:</span> <b>10,000</b></div></div></header>
+<div class="synder-layout">${sidebar()}<main class="synder-page">${mainContent()}</main></div></div>`;
+  }
+  if (anyOpen) h += '<div data-a="closeAll" style="position:fixed;inset:0;z-index:110"></div>';
+  h += renderCreate();
+  if (S.toast) h += `<div class="synder-toast-stack"><div class="synder-toast synder-toast-success"><span class="material-icons">check_circle</span><span>${esc(S.toast)}</span></div></div>`;
+  app.innerHTML = h;
+  const f = focusId && document.getElementById(focusId);
+  if (f) { f.focus(); if (typeof caret === 'number' && f.setSelectionRange) f.setSelectionRange(caret, caret); }
+}
+
+// ---------- events ----------
+const A = {
+  noop() {},
+  ver(id) { reset({ v: id, acct: S.acct, canCreate: S.canCreate, whenOff: S.whenOff }); },
+  acct(id) { S.acct = id; },
+  cc(id) { S.canCreate = id === 'true'; },
+  whenOff(id) { S.whenOff = id; if (id === 'hide' && !S.invOn && S.page === 'product') S.page = 'mappings'; },
+  resetAll() { reset({ v: S.v }); },
+  goSettings() { S.back = S.page; S.page = 'settings'; },
+  closeSettings() { S.page = S.back && S.back !== 'settings' ? S.back : (S.v === '1' ? 'products' : 'mappings'); if (S.v === '2' && S.page === 'product' && !S.invOn && S.whenOff === 'hide') S.page = 'mappings'; },
+  goProducts() { S.page = 'products'; },
+  goMappings() { S.page = 'mappings'; },
+  goMap() { if (S.v === '1') S.page = 'products'; else if (S.v === '2') S.page = 'product'; else { S.page = 'mappings'; S.tab3 = 'prod'; } },
+  tab3(id) { S.tab3 = id; },
+  toggleInv() { S.invOn = !S.invOn; if (!S.invOn) S.tab3 = 'acc'; },
+  turnOn() { S.invOn = true; flash('Matched 5 products by SKU. Review 4 suggestions and map 3 more.'); },
+  tab(id) { Object.assign(P(), { tab: id, sel: {}, openId: null, menuId: null }); },
+  apply() { P().q = P().qP; P().src = P().srcP; },
+  resetF() { Object.assign(P(), { q: '', src: 'all', qP: '', srcP: 'all' }); },
+  toggleDim() { Object.assign(P(), { dimOpen: !P().dimOpen, openId: null, menuId: null }); },
+  dim(id) { P().dims[id] = !P().dims[id]; },
+  save() { save(); },
+  sel(id) { P().sel[id] = !P().sel[id]; },
+  selAll() { const vis = visibleRows(); const on = !(vis.length && vis.every((r) => P().sel[r.id])); P().sel = {}; if (on) vis.forEach((r) => { P().sel[r.id] = true; }); },
+  clearSel() { P().sel = {}; },
+  bulkCreate() { const ids = P().rows.filter((r) => P().sel[r.id] && !value(r)).map((r) => r.id); P().create = { ids }; },
+  bulkSkip() { setDrafts(Object.keys(P().sel).filter((k) => P().sel[k]).map(Number), 'skip'); },
+  bulkUnmap() { setDrafts(Object.keys(P().sel).filter((k) => P().sel[k]).map(Number), ''); },
+  open(id) { Object.assign(P(), { openId: Number(id), menuId: null, cq: '' }); setTimeout(() => { const el = document.getElementById('pm-combo'); if (el) el.focus(); }, 0); },
+  pick(id) { setDrafts([P().openId], id); },
+  comboCreate() { const r = P().rows.find((x) => x.id === P().openId); Object.assign(P(), { openId: null, cq: '', create: { ids: [r.id] }, crName: r.name, crSku: r.sku === 'No SKU' ? '' : r.sku }); },
+  comboSkip() { setDrafts([P().openId], 'skip'); },
+  menu(id) { const n = Number(id); Object.assign(P(), { menuId: P().menuId === n ? null : n, openId: null }); },
+  change(id) { Object.assign(P(), { menuId: null, openId: Number(id), cq: '' }); setTimeout(() => { const el = document.getElementById('pm-combo'); if (el) el.focus(); }, 0); },
+  unmap(id) { setDrafts([Number(id)], ''); },
+  skip(id) { setDrafts([Number(id)], 'skip'); },
+  closeAll() { Object.assign(P(), { openId: null, menuId: null, dimOpen: false, cq: '' }); },
+  closeCreate() { P().create = null; },
+  doCreate() { doCreate(); }
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-a]');
+  if (!el || el.disabled) return;
+  if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
+  const fn = A[el.dataset.a];
+  if (fn) { fn(el.dataset.id); render(); }
+});
+document.addEventListener('input', (e) => {
+  const id = e.target.id;
+  if (id === 'pm-combo') { P().cq = e.target.value; render(); }
+  else if (id === 'pm-q') P().qP = e.target.value;
+  else if (id === 'cr-name') P().crName = e.target.value;
+  else if (id === 'cr-sku') P().crSku = e.target.value;
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'pm-src') P().srcP = e.target.value; });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { A.closeAll(); render(); }
+  if (e.key === 'Enter' && e.target.id === 'pm-q') { P().qP = e.target.value; A.apply(); render(); }
+  if (e.key === 'Enter' && e.target.matches('[role="tab"],[role="menuitem"]')) e.target.click();
+});
+reset();
+render();
+})();
+
+</script>
+</body>
+</html>
