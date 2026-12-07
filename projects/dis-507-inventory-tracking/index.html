@@ -1,73 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>DIS-507 — Inventory tracking</title>
-<link rel="icon" href="data:," />
-<style>
-  html, body { margin: 0; height: 100%; }
-  body { display: flex; flex-direction: column; font-family: Roboto, "Helvetica Neue", Arial, sans-serif; background: #fff; }
-  .bar {
-    flex: 0 0 auto;
-    background: #1A1B24;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 14px;
-    font-size: 13px;
-    line-height: 20px;
-  }
-  .bar a { color: #9CC0FF; text-decoration: none; }
-  .bar a:hover { text-decoration: underline; }
-  .seg { display: inline-flex; background: #2c2f3c; border-radius: 4px; padding: 2px; }
-  .seg button {
-    border: 0; background: transparent; color: #d5d8e2;
-    border-radius: 3px; padding: 4px 12px; font: inherit; cursor: pointer;
-  }
-  .seg button.on { background: #fff; color: #1A1B24; font-weight: 500; }
-  .spacer { flex: 1; }
-  iframe { flex: 1 1 auto; width: 100%; border: 0; min-height: 0; }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIS-507 · Sync quantities sold · prototype</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+<link rel="stylesheet" href="ui-kit.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="bar">
-  <a href="../../">All prototypes</a>
-  <span>DIS-507</span>
-  <span class="seg" role="group" aria-label="Author">
-    <button type="button" id="btn-andrew" data-who="andrew">Andrew</button>
-    <button type="button" id="btn-ignat" data-who="ignat">Ignat</button>
-  </span>
-  <span class="spacer"></span>
-  <a href="ux-notes.html">UX notes</a>
-</div>
-<iframe id="frame" title="DIS-507 prototype" src="andrew/index.html"></iframe>
-<script>
-(function () {
-  var frame = document.getElementById("frame");
-  var src = { andrew: "andrew/index.html", ignat: "ignat/index.html" };
-  function who() {
-    return (location.hash || "").replace("#", "") === "ignat" ? "ignat" : "andrew";
-  }
-  function show(name) {
-    if (name !== "ignat") name = "andrew";
-    if (frame.getAttribute("src") !== src[name]) frame.src = src[name];
-    document.getElementById("btn-andrew").className = name === "andrew" ? "on" : "";
-    document.getElementById("btn-ignat").className = name === "ignat" ? "on" : "";
-    document.title = name === "ignat" ? "DIS-507 · Quantities sold · Ignat" : "DIS-507 — Inventory tracking";
-    if (location.hash !== "#" + name) history.replaceState(null, "", location.pathname + location.search + "#" + name);
-  }
-  document.querySelector(".seg").addEventListener("click", function (e) {
-    var button = e.target.closest("button");
-    if (!button) return;
-    var name = button.getAttribute("data-who");
-    if (location.hash !== "#" + name) location.hash = name;
-    else show(name);
-  });
-  window.addEventListener("hashchange", function () { show(who()); });
-  show(who());
-})();
-</script>
+<div id="app"></div>
+<noscript><p style="padding:16px">This prototype needs JavaScript. It is a static page with sample data.</p></noscript>
+<script src="app.js"></script>
 </body>
 </html>
