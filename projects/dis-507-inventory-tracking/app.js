@@ -544,10 +544,10 @@ function modal() {
   const wrap = (title, body, footer, size) => `<div class="synder-overlay"><div class="modal ${size || 'modal-md'}" role="dialog" aria-label="${esc(title)}"><div class="synder-modal-header"><span>${title}</span><button type="button" class="modal-close" aria-label="Close" data-a="closeModal"><span class="material-icons">close</span></button></div><div class="synder-modal-body">${body}</div><div class="synder-modal-footer">${footer}</div></div></div>`;
   if (m.type === 'confirmOn') {
     const items = [];
-    if (m.grouping) items.push('<li>Per-product grouping stays on and locked while Sync quantities sold is on, because quantities are counted per product. Changing the grouping may require additional mapping.</li>');
-    if (m.category) items.push('<li>Group by product category will be turned off. You can group mapping either by product/SKU or by product category.</li>');
-    if (m.cogs) items.push('<li>Summary COGS will be turned off for all integrations. The inventory adjustment replaces the COGS entry, so Summary COGS would book the cost twice.</li>');
-    return wrap('Turn on Sync quantities sold?', `<p style="margin:0 0 8px">${m.grouping ? 'This will also turn on per-product grouping.' : 'Summary COGS will be turned off.'}</p><ul style="margin:0;padding-left:20px;color:var(--text-secondary)">${items.join('')}</ul>`,
+    if (m.category) items.push('<li>Mapping will be grouped by product/SKU instead of product category, because quantities are counted per product. New product rows may need mapping.</li>');
+    items.push("<li>You can't change the grouping while Sync quantities sold is on.</li>");
+    if (m.cogs) items.push('<li>Summary COGS will be turned off for all integrations. The inventory adjustment replaces the COGS entry, so leaving it on would book the cost twice.</li>');
+    return wrap('Turn on Sync quantities sold?', `${m.grouping ? '<p style="margin:0 0 8px">This will also turn on per-product grouping.</p>' : ''}<ul style="margin:0;padding-left:20px;color:var(--text-secondary)">${items.join('')}</ul>`,
       '<button type="button" class="btn-outlined" data-a="closeModal">Cancel</button><button type="button" class="btn" data-a="confirmOn">Confirm</button>', 'modal-confirm');
   }
   if (m.type === 'createAcct') {
@@ -566,7 +566,7 @@ ${featureVisible() ? d('Accounting item <span class="sidebar-badge">New</span>',
   if (m.type === 'guide') {
     return wrap('How to demo', `<div class="guide"><p style="margin:0">Sample company My Great Bread. All names, SKUs and amounts are invented. Built to FDD v3 (draft).</p><ol>
 <li><b>Settings</b> (sidebar › Settings › Products and services). The "Quantities sold" box has the description and the <b>Sync quantities sold</b> toggle. QBO: no account picker yet. Turn the toggle on.</li>
-<li>The confirm dialog explains that per-product grouping turns on (and category grouping off) and Summary COGS turns off. After <b>Confirm</b>: COGS toggles lock, and below the toggle the required <b>Inventory adjustment account</b> picker appears, preselected with "Cost of Goods Sold". In the top bar set "Account Cost of Goods Sold exists: No" first, to see it empty with the required error (and summaries posting nothing).</li>
+<li>The confirm dialog always opens: mapping switches to per-product grouping (if category grouping was on), the grouping is locked while the feature is on, and Summary COGS turns off (if it was on). After <b>Confirm</b>: COGS toggles lock, and below the toggle the required <b>Inventory adjustment account</b> picker appears, preselected with "Cost of Goods Sold". In the top bar set "Account Cost of Goods Sold exists: No" first, to see it empty with the required error (and summaries posting nothing).</li>
 <li><b>Mapping</b> (sidebar › Mappings list). The table follows the real page: chevron, checkbox, Group, Account subtype, Payment gateway, Product category, Integration, Account, paging at the bottom (72 products, so several pages). <b>Expand a row</b> (chevron): the grey panel shows Class and, with the setting on, the new <b>Accounting item</b> dropdown next to it.</li>
 <li>Click <b>Find products</b>. Only products with exactly one SKU match are mapped. The banner shows "matched · need a choice · not found" with the filters Needs a choice / Not found / All. Rows with several SKU matches show a "3 matches" tag.</li>
 <li>Expand a "matches" row and open Accounting item: the matches are pinned on top, with a search box below. Type (for example "flour" or "ITM-10"): a short loading state, then only the top 8 results and "Keep typing to narrow". Not-found rows get the same search without pinned matches. Choose, then <b>Save changes</b>.</li>
@@ -648,8 +648,7 @@ const A = {
       return;
     }
     const cogsOn = COGS_TOGGLES.some((i) => S.cogs[i.id]);
-    if (!S.grouping.product || cogsOn) { S.modal = { type: 'confirmOn', grouping: !S.grouping.product, category: S.grouping.category, cogs: cogsOn }; return; }
-    turnOnNow();
+    S.modal = { type: 'confirmOn', grouping: !S.grouping.product, category: S.grouping.category, cogs: cogsOn };   // always confirm
   },
   confirmOn() { turnOnNow(); },
   toggleSep() { S.separate = !S.separate; },
