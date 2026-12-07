@@ -1,6 +1,6 @@
 /* DIS-507 · Sync quantities sold · static prototype (sample data only).
- * Built to FDD v3 (draft, Dec 7, 2026): Accounting Item as a mapping dimension, Find products,
- * settings with warnings, and summary results with Attention required. */
+ * Built to FDD v3 (draft): Accounting Item as a dimension in the expanded Mapping row, Find products
+ * with a scalable search, settings with warnings, and summary results with Attention required. */
 (function () {
 'use strict';
 
@@ -11,7 +11,7 @@ const LEDGERS = {
   xero:  { id: 'xero',  name: 'Xero', short: 'Xero', eligible: true },
   other: { id: 'other', name: 'Sage Intacct', short: 'Sage / NetSuite / Puzzle', eligible: false, hidden: true }
 };
-// Accounting items that track quantity (QBO type Inventory / Xero tracked items). Avg cost is used by Xero only.
+// Hand-made accounting items (used by the summary examples and the first products).
 const ITEMS = [
   { id: 'i1', name: 'Sourdough Loaf 800g', sku: 'SD-800', oh: 42, cost: 2.40 },
   { id: 'i2', name: 'Rye Loaf 700g', sku: 'RYE-700', oh: 18, cost: 2.10 },
@@ -26,36 +26,71 @@ const ITEMS = [
   { id: 'i11', name: 'Sourdough Starter Kit', sku: 'STK-01', oh: 12, cost: 6.00 },
   { id: 'i12', name: 'Coffee Kenya AA 250g', sku: 'CF-KEN', oh: 0, cost: 0 }
 ];
-// Synder products (datasource side). One Sales mapping row per product when grouping by product name/SKU is on.
-const PRODUCTS = [
-  { id: 'p1', name: 'Sourdough loaf 800 g', sku: 'SD-800', src: 'Shopify' },
-  { id: 'p2', name: 'Sourdough loaf 800 g', sku: 'SD-800', src: 'Amazon' },
-  { id: 'p3', name: 'Rye loaf', sku: 'RYE-700', src: 'Shopify' },
-  { id: 'p4', name: 'Baguette', sku: 'BAG-01', src: 'Shopify' },
-  { id: 'p5', name: 'Croissants, box of 6', sku: 'CRO-6', src: 'Shopify' },
-  { id: 'p6', name: 'Bread knife', sku: 'KNIFE-1', src: 'Amazon' },
-  { id: 'p7', name: 'Coffee beans 250 g', sku: 'CF-250', src: 'Shopify' },
-  { id: 'p8', name: 'Linen bread bag', sku: 'BAG-LIN', src: 'Shopify' },
-  { id: 'p9', name: 'Starter kit', sku: 'KIT-START', src: 'Shopify' },
-  { id: 'p10', name: 'Gift card $50', sku: '', src: 'Shopify' }
-];
+const CATEGORIES = {
+  Bread: { pre: 'BRD', nouns: ['Focaccia', 'Ciabatta', 'Brioche', 'Pretzel', 'Bagel', 'Naan', 'Pita', 'Cornbread', 'Challah'], sizes: ['400g', '600g', 'Large', 'Mini'] },
+  Coffee: { pre: 'COF', nouns: ['Costa Rica', 'Sumatra', 'Rwanda', 'Peru', 'Honduras', 'Mexico', 'Java', 'Panama', 'Burundi'], sizes: ['250g', '500g', '1kg'] },
+  Pastry: { pre: 'PST', nouns: ['Eclair', 'Danish', 'Scone', 'Muffin', 'Cinnamon Roll', 'Palmier', 'Tart', 'Brownie', 'Cookie Tin'], sizes: ['Box of 4', 'Box of 12', 'Single'] },
+  Bakeware: { pre: 'BKW', nouns: ['Loaf Pan', 'Dough Scraper', 'Banneton', 'Cooling Rack', 'Pastry Brush', 'Scoring Lame', 'Dutch Oven', 'Sheet Pan', 'Rolling Pin'], sizes: ['Small', 'Medium', 'Steel'] },
+  Merch: { pre: 'MRC', nouns: ['Apron', 'Tote Bag', 'Mug', 'Cap', 'T-shirt', 'Tea Towel', 'Sticker Pack', 'Poster', 'Recipe Book'], sizes: ['Black', 'Cream', 'Navy'] },
+  Subscriptions: { pre: 'SUB', nouns: ['Weekly Box', 'Monthly Box', 'Coffee Club', 'Bread Club', 'Pastry Club', 'Office Box', 'Family Box', 'Starter Box', 'Premium Box'], sizes: ['Plan A', 'Plan B', 'Plan C'] }
+};
+const CAT_NAMES = Object.keys(CATEGORIES);
+const SRC = ['Shopify', 'Amazon', 'Square'];
 const INTEGRATIONS = [
   { id: 'Shopify', label: 'my_great_bread (Shopify)', logo: ['S', '#95BF47'] },
-  { id: 'Amazon', label: 'my_great_bread (Amazon)', logo: ['a', '#FF9900'] }
+  { id: 'Amazon', label: 'my_great_bread (Amazon)', logo: ['a', '#FF9900'] },
+  { id: 'Square', label: 'London (Square)', logo: ['■', '#1A1A1A'] }
 ];
-const QBO_COGS_ACCOUNTS = ['Cost of Goods Sold', 'Inventory Shrinkage', 'Supplies & Materials - COGS', 'Shipping, Freight & Delivery - COS'];
+const COGS_TOGGLES = INTEGRATIONS.slice(0, 2);
+// Synder products. The first ten are hand-made; the rest are generated so the list needs real pagination.
+const PRODUCTS = [
+  { id: 'p1', name: 'Sourdough loaf 800 g', sku: 'SD-800', src: 'Shopify', cat: 'Bread' },
+  { id: 'p2', name: 'Sourdough loaf 800 g', sku: 'SD-800', src: 'Amazon', cat: 'Bread' },
+  { id: 'p3', name: 'Rye loaf', sku: 'RYE-700', src: 'Shopify', cat: 'Bread' },
+  { id: 'p4', name: 'Baguette', sku: 'BAG-01', src: 'Shopify', cat: 'Bread' },
+  { id: 'p5', name: 'Croissants, box of 6', sku: 'CRO-6', src: 'Shopify', cat: 'Pastry' },
+  { id: 'p6', name: 'Bread knife', sku: 'KNIFE-1', src: 'Amazon', cat: 'Bakeware' },
+  { id: 'p7', name: 'Coffee beans 250 g', sku: 'CF-250', src: 'Shopify', cat: 'Coffee' },
+  { id: 'p8', name: 'Linen bread bag', sku: 'BAG-LIN', src: 'Shopify', cat: 'Bakeware' },
+  { id: 'p9', name: 'Starter kit', sku: 'KIT-START', src: 'Shopify', cat: 'Bakeware' },
+  { id: 'p10', name: 'Gift card $50', sku: '', src: 'Shopify', cat: 'Merch' }
+];
+const LEDGER_ITEMS = ITEMS.slice();           // every item in the (fake) ledger: searched "server-side", never rendered in full
+(function generate() {
+  for (let k = 0; k < 62; k += 1) {
+    const cat = CAT_NAMES[k % CAT_NAMES.length]; const c = CATEGORIES[cat];
+    const name = c.nouns[Math.floor(k / CAT_NAMES.length) % c.nouns.length] + ' ' + c.sizes[k % c.sizes.length];
+    const sku = c.pre + '-' + (100 + k);
+    PRODUCTS.push({ id: 'p' + (11 + k), name, sku, src: SRC[k % SRC.length], cat, gw: k % 3 === 2 ? 'Card payments' : 'Online Sales' });
+    if (k % 9 === 4) continue;                                   // not found in the ledger
+    const copies = k % 8 === 3 ? 2 + (k % 3) : 1;                // several items share the SKU
+    for (let j = 0; j < copies; j += 1) {
+      LEDGER_ITEMS.push({ id: 'g' + k + '-' + j, name: name + (j ? [' (old)', ' (bundle)', ' (wholesale)'][j - 1] : ''), sku, oh: (k * 7 + j * 5) % 60, cost: 1 + (k % 9) });
+    }
+  }
+  const adj = ['Heritage', 'Artisan', 'Classic', 'Seasonal', 'Organic', 'Rustic', 'Deluxe', 'Everyday'];
+  const things = ['Flour 5kg', 'Yeast Pack', 'Butter Block', 'Sugar 1kg', 'Salt Jar', 'Oat Bar', 'Jam Jar', 'Honey Pot', 'Cocoa Tin', 'Cheese Wedge', 'Olive Oil', 'Seed Mix', 'Tea Box', 'Napkins', 'Gift Box', 'Candle'];
+  for (let n = 0; n < 340; n += 1) {
+    LEDGER_ITEMS.push({ id: 'f' + n, name: adj[n % adj.length] + ' ' + things[Math.floor(n / adj.length) % things.length] + (n >= 128 ? ' ' + (Math.floor(n / 128) + 1) : ''), sku: 'ITM-' + (1000 + n), oh: (n * 3) % 80, cost: 1 + (n % 7) });
+  }
+})();
+const SEARCH_TOP = 8;                      // the server returns at most this many matches
 const QBO_DETAIL_TYPES = ['Supplies & Materials - COGS', 'Other Costs of Services - COS', 'Shipping, Freight & Delivery - COS', 'Equipment Rental - COS'];
+const BASE_ACCTS = ['Inventory Shrinkage', 'Supplies & Materials - COGS', 'Shipping, Freight & Delivery - COS'];
+const COGS_ACCT = 'Cost of Goods Sold';
+const PER_PAGE = [10, 25, 50];
 
 const fmt = (n) => Number(n).toLocaleString('en-US');
 const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toFixed(2);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const itemOf = (id) => ITEMS.find((x) => x.id === id);
+const itemOf = (id) => LEDGER_ITEMS.find((x) => x.id === id);
 const prodOf = (id) => PRODUCTS.find((x) => x.id === id);
 const integ = (id) => INTEGRATIONS.find((x) => x.id === id);
 
 // ---------------------------------------------------------------- state
 let S;
-let toastTimer;
+let toastTimer; let searchTimer;
+function acctList(has) { return (has ? [COGS_ACCT] : []).concat(BASE_ACCTS); }
 function freshState(keep) {
   const k = keep || {};
   return {
@@ -63,16 +98,19 @@ function freshState(keep) {
     page: k.page || 'mapping',
     section: 'ps',
     on: false,                 // Sync quantities sold
-    grouping: { product: false, category: false, region: false },
+    grouping: { product: false, category: true, region: false },
     cogs: { Shopify: true, Amazon: true },
-    adjAcct: '',               // QBO Inventory adjustment account
-    accts: QBO_COGS_ACCOUNTS.slice(),
+    hasCogsAcct: true,         // demo switch: does the QBO company have an account named "Cost of Goods Sold"?
+    adjAcct: '',               // QBO Inventory adjustment account (chosen only after the setting is on)
+    accts: acctList(true),
     separate: false,           // false = Net per item, true = Separate increase and decrease documents
-    map: {},                   // saved: productId -> itemId
+    map: { p1: 'i1', p2: 'i1', p3: 'i2' },   // saved: productId -> itemId
     drafts: {},                // unsaved changes on the Mapping page
-    onlyNot: false, q: '',
-    dd: null, ddq: '',         // open Accounting item dropdown (product id) and its search text
-    acctDD: false, acctErr: '',
+    run: null,                 // result of Find products: { matched, status:{pid}, cand:{pid:[itemId]} }
+    filter: 'all',             // all | unmapped | choice | none
+    q: '', pageNo: 1, perPage: 25, exp: {}, sel: {},
+    dd: null, ddq: '', ddLoading: false, ddRes: null,
+    acctDD: false,
     modal: null,
     sumSel: null, retried: false,
     toast: null
@@ -83,6 +121,7 @@ const featureVisible = () => !L().hidden;                 // Sage / NetSuite / P
 const featureOn = () => S.on && L().eligible;
 const isQbo = () => S.ledger === 'qbo' || S.ledger === 'qbonu';
 const ledgerName = () => L().name;
+const acctMissing = () => featureOn() && isQbo() && !S.adjAcct;
 
 function flash(text, kind) {
   S.toast = { text, kind: kind || 'success' };
@@ -92,13 +131,16 @@ function flash(text, kind) {
 const value = (pid) => (Object.prototype.hasOwnProperty.call(S.drafts, pid) ? S.drafts[pid] : (S.map[pid] || ''));
 const changed = (pid) => Object.prototype.hasOwnProperty.call(S.drafts, pid) && S.drafts[pid] !== (S.map[pid] || '');
 const nChanges = () => PRODUCTS.filter((p) => changed(p.id)).length;
-const mappedCount = () => PRODUCTS.filter((p) => S.map[p.id]).length;
+const mappedCount = () => PRODUCTS.filter((p) => value(p.id)).length;
 
-// Find products: exact SKU match, else exact name match (case-insensitive). FDD 1.3.
-function candidates(p) {
-  const bySku = p.sku ? ITEMS.filter((i) => i.sku.toLowerCase() === p.sku.toLowerCase()) : [];
-  if (bySku.length) return bySku;
-  return ITEMS.filter((i) => i.name.toLowerCase() === p.name.toLowerCase());
+// Find products: ONLY exactly one SKU match is used. Several SKU matches need a choice. No SKU match: not found.
+const skuMatches = (p) => (p.sku ? LEDGER_ITEMS.filter((i) => i.sku.toLowerCase() === p.sku.toLowerCase()) : []);
+// Simulated server-side search: top N by name or SKU, plus the total count.
+function serverSearch(q) {
+  const t = q.trim().toLowerCase();
+  if (!t) return { total: LEDGER_ITEMS.length, top: [], empty: true };
+  const all = LEDGER_ITEMS.filter((i) => i.name.toLowerCase().includes(t) || i.sku.toLowerCase().includes(t));
+  return { total: all.length, top: all.slice(0, SEARCH_TOP) };
 }
 
 // ---------------------------------------------------------------- shell
@@ -108,6 +150,7 @@ function protoBar() {
 <a class="proto-link" href="../../">All prototypes</a>
 <b>DIS-507 · Sync quantities sold</b>
 <span>Demo ledger:</span>${seg('ledger', S.ledger, [['qbo', 'QBO (US)'], ['qbonu', 'QBO (non-US)'], ['xero', 'Xero'], ['other', 'Sage / NetSuite / Puzzle']])}
+${S.ledger === 'qbo' ? `<span>Account "Cost of Goods Sold" exists:</span>${seg('hasCogs', String(S.hasCogsAcct), [['true', 'Yes'], ['false', 'No']])}` : ''}
 <span style="flex:1"></span>
 <button type="button" class="proto-btn" data-a="guide">How to demo</button>
 <button type="button" class="proto-btn" data-a="resetAll">Reset</button>
@@ -133,42 +176,103 @@ ${child('Summaries list', 'goSummaries', pg === 'summaries')}
 }
 
 // ---------------------------------------------------------------- Mapping page
+const classValue = (r) => (r.integ === 'Square' ? 'Physical Retail:London H…' : r.integ === 'Amazon' ? 'Online:Marketplace' : 'Online:Webshop');
 function mappingRows() {
   const rows = [
-    { id: 'm-inv', group: 'Invoices', sub: 'Accounts Receivable', gw: 'Online Sales', integ: 'Shopify', acct: 'Accounts Receivable (A/R)' },
-    { id: 'm-clr', group: 'Clearing', sub: 'Clearing', gw: 'Online Sales', integ: 'Shopify', acct: 'Shopify Clearing' },
-    { id: 'm-fee', group: 'Fees', sub: 'Commissions and Fees', gw: 'Online Sales', integ: 'Shopify', acct: 'Merchant Fees' }
+    { id: 'm-inv', group: 'Invoices', sub: 'Accounts Receivable', gw: 'Online Sales', cat: '', integ: 'Shopify', acct: '1100 - Accounts Receivable (A/R)' },
+    { id: 'm-clr', group: 'Clearing', sub: 'Clearing', gw: 'Online Sales', cat: '', integ: 'Shopify', acct: '1250 - Shopify Clearing' },
+    { id: 'm-fee', group: 'Fees', sub: 'Commissions and Fees', gw: 'Online Sales', cat: '', integ: 'Shopify', acct: '6120 - Merchant Fees' }
   ];
+  const sales = []; const refunds = [];
   if (S.grouping.product) {
-    PRODUCTS.forEach((p) => rows.push({ id: 'm-' + p.id, group: 'Sales', sub: 'Income', gw: 'Online Sales', integ: p.src, acct: 'Sales of Product Income', product: p }));
+    PRODUCTS.forEach((p) => {
+      sales.push({ id: 'ms-' + p.id, group: 'Sales', sub: 'Income', gw: p.gw || 'Online Sales', cat: p.cat, integ: p.src, acct: '4000 - ' + p.cat + ' Sales', product: p });
+      refunds.push({ id: 'mr-' + p.id, group: 'Refunds', sub: 'Income', gw: p.gw || 'Online Sales', cat: p.cat, integ: p.src, acct: '4900 - Refunds to Customers', product: p, refund: true });
+    });
   } else {
-    rows.push({ id: 'm-sales', group: 'Sales', sub: 'Income', gw: 'Online Sales', integ: 'Shopify', acct: 'Sales of Product Income' });
-    rows.push({ id: 'm-sales-a', group: 'Sales', sub: 'Income', gw: 'Online Sales', integ: 'Amazon', acct: 'Sales of Product Income' });
+    const seen = {};
+    PRODUCTS.forEach((p) => { seen[p.cat + '|' + p.src + '|' + (p.gw || 'Online Sales')] = p; });
+    Object.keys(seen).sort().forEach((key) => {
+      const p = seen[key];
+      sales.push({ id: 'ms-' + key, group: 'Sales', sub: 'Income', gw: p.gw || 'Online Sales', cat: p.cat, integ: p.src, acct: '4000 - ' + p.cat + ' Sales' });
+      refunds.push({ id: 'mr-' + key, group: 'Refunds', sub: 'Income', gw: p.gw || 'Online Sales', cat: p.cat, integ: p.src, acct: '4900 - Refunds to Customers', refund: true });
+    });
   }
-  rows.push({ id: 'm-ref', group: 'Refunds', sub: 'Income', gw: 'Online Sales', integ: 'Shopify', acct: 'Refunds to Customers' });
-  rows.push({ id: 'm-cogs', group: 'COGS', sub: 'Cost of Goods Sold', gw: 'Online Sales', integ: 'Shopify', acct: 'Cost of Goods Sold', cogs: true });
-  rows.push({ id: 'm-invasset', group: 'Inventory', sub: 'Other Current Assets', gw: 'Online Sales', integ: 'Shopify', acct: 'Inventory Asset', cogs: true });
-  return rows;
+  return rows.concat(sales, refunds);
+}
+function productState(p) {          // for the row hint
+  if (value(p.id)) return 'mapped';
+  if (S.run && S.run.status[p.id]) return S.run.status[p.id];
+  return 'unmapped';
+}
+function filterCounts() {
+  const c = { choice: 0, none: 0, unmapped: 0 };
+  PRODUCTS.forEach((p) => { const st = productState(p); if (st === 'choice') c.choice += 1; else if (st === 'none') c.none += 1; if (st !== 'mapped') c.unmapped += 1; });
+  return c;
 }
 function itemDropdown(p) {
-  const q = S.ddq.trim().toLowerCase();
-  const match = (x) => !q || x.name.toLowerCase().includes(q) || x.sku.toLowerCase().includes(q);
-  const list = ITEMS.filter(match);
+  const it = value(p.id) ? itemOf(value(p.id)) : null;
   const kind = isQbo() ? 'Inventory' : 'Tracked';
   const opt = (x) => `<button type="button" class="dropdown-item dd-opt" role="option" data-a="pickItem" data-id="${x.id}"><span>${esc(x.name)}</span><span class="text-secondary">${esc(x.sku)} · ${kind} · On hand ${fmt(x.oh)}</span></button>`;
-  return `<input class="input" id="dd-q" style="width:240px;border-color:var(--color-primary)" placeholder="Search by name or SKU" value="${esc(S.ddq)}" aria-label="Search accounting items">
-<div class="dropdown-menu show" role="listbox">
-<div class="dd-head">${isQbo() ? 'Active items of type Inventory' : 'Active items with Track inventory on'}</div>
-${list.map(opt).join('') || `<div class="dd-head">No items match "${esc(S.ddq)}"</div>`}
-${value(p.id) ? `<div class="dropdown-divider"></div><button type="button" class="dropdown-item dd-add" style="color:var(--text-primary)" data-a="clearItem"><span class="material-icons" style="font-size:20px">close</span>Clear accounting item</button>` : ''}
-</div>`;
+  const pinned = (S.run && S.run.cand[p.id]) ? S.run.cand[p.id].map(itemOf) : [];
+  let h = `<div class="dd-search"><input class="input" id="dd-q" placeholder="Search all ${fmt(LEDGER_ITEMS.length)} items by name or SKU" value="${esc(S.ddq)}" aria-label="Search accounting items" autocomplete="off"></div>
+<div class="dropdown-menu show" role="listbox">`;
+  if (pinned.length) h += `<div class="dd-head">${pinned.length} matches for SKU ${esc(p.sku)}</div>${pinned.map(opt).join('')}<div class="dropdown-divider"></div>`;
+  h += `<div class="dd-head">${isQbo() ? 'All items of type Inventory' : 'All items with Track inventory on'}</div>`;
+  if (S.ddLoading) h += `<div class="dd-note"><span class="spinner" style="width:16px;height:16px"></span>Searching ${esc(ledgerName())}…</div>`;
+  else if (!S.ddq.trim()) h += `<div class="dd-note">Type a name or SKU to search. Results come from ${esc(ledgerName())}, not from a list loaded here.</div>`;
+  else if (S.ddRes) {
+    if (!S.ddRes.top.length) h += `<div class="dd-note">No items match "${esc(S.ddq)}".</div>`;
+    else {
+      h += S.ddRes.top.map(opt).join('');
+      h += `<div class="dd-note">${S.ddRes.total > SEARCH_TOP ? `Showing ${SEARCH_TOP} of ${fmt(S.ddRes.total)} matches. Keep typing to narrow.` : `${S.ddRes.total} match${S.ddRes.total === 1 ? '' : 'es'}.`}</div>`;
+    }
+  }
+  if (it) h += `<div class="dropdown-divider"></div><button type="button" class="dropdown-item dd-add" style="color:var(--text-primary)" data-a="clearItem"><span class="material-icons" style="font-size:20px">close</span>Clear accounting item</button>`;
+  return h + '</div>';
+}
+function dimField(label, inner, extra) {
+  return `<div class="dim-field"><div class="dim-label">${label}</div>${inner}${extra || ''}</div>`;
+}
+function expandedPanel(r, on) {
+  const p = r.product;
+  const classLabel = isQbo() ? 'Class' : 'Tracking category';
+  let h = `<div class="dim-panel">`;
+  h += dimField(classLabel, `<div class="dim-box"><span class="dim-val">${esc(classValue(r))}</span><span class="material-icons dim-x" aria-label="Clear">close</span><span class="dim-sep"></span><span class="material-icons dim-arrow">expand_more</span></div>`);
+  if (on && p && !r.refund) {
+    const v = value(p.id); const it = v ? itemOf(v) : null; const st = productState(p);
+    let box;
+    if (S.dd === p.id) box = `<div class="dim-box open">${itemDropdown(p)}</div>`;
+    else box = `<button type="button" class="dim-box dim-btn" data-a="openItem" data-id="${p.id}" aria-haspopup="listbox" aria-label="Accounting item for ${esc(p.name)}"><span class="dim-val ${it ? '' : 'ph'}">${it ? esc(it.name) : 'Select item'}</span>${it ? '<span class="material-icons dim-x" data-a="clearItemNow" data-id="' + p.id + '" aria-label="Clear">close</span><span class="dim-sep"></span>' : ''}<span class="material-icons dim-arrow">expand_more</span></button>`;
+    let sub = '';
+    if (it) sub = `<span class="cell-subtext">${esc(it.sku)} · On hand ${fmt(it.oh)}${changed(p.id) ? ' · Not saved' : ''}</span>`;
+    else if (st === 'choice') sub = `<span class="cell-subtext" style="color:var(--color-yellow)">${S.run.cand[p.id].length} items match SKU ${esc(p.sku)}. Open the list to choose one.</span>`;
+    else if (st === 'none') sub = `<span class="cell-subtext" style="color:var(--color-yellow)">Not found in ${esc(ledgerName())}. Search for an item. No quantity will be posted until you map it.</span>`;
+    else sub = `<span class="cell-subtext" style="color:var(--color-yellow)">Not mapped. No quantity will be posted.</span>`;
+    h += dimField('Accounting item <span class="sidebar-badge" style="margin-left:0">New</span>', box, S.dd === p.id ? '' : sub);
+  } else if (on && p && r.refund) {
+    h += dimField('Accounting item <span class="sidebar-badge" style="margin-left:0">New</span>', `<div class="dim-box" style="background:transparent;border-style:dashed"><span class="dim-val ph">Set on the Sales row of this product</span></div>`);
+  }
+  return h + '</div>';
+}
+function pager(total) {
+  const pages = Math.max(1, Math.ceil(total / S.perPage));
+  const cur = Math.min(S.pageNo, pages);
+  const from = total ? (cur - 1) * S.perPage + 1 : 0; const to = Math.min(total, cur * S.perPage);
+  const nums = []; const want = new Set([1, pages, cur - 1, cur, cur + 1]);
+  for (let i = 1; i <= pages; i += 1) if (want.has(i)) nums.push(i);
+  let btns = ''; let prev = 0;
+  nums.forEach((n) => { if (n - prev > 1) btns += '<span style="padding:0 4px">…</span>'; btns += `<button type="button" data-a="gotoPage" data-id="${n}" ${n === cur ? 'aria-current="page"' : ''}>${n}</button>`; prev = n; });
+  return `<div class="synder-pagination synder-pagination--spaced"><span class="synder-pagination-rows">Rows per page: <select id="pp" aria-label="Rows per page">${PER_PAGE.map((n) => `<option ${n === S.perPage ? 'selected' : ''}>${n}</option>`).join('')}</select></span>
+<span class="synder-pagination-range">${from}-${to} of ${fmt(total)}</span>
+<span class="synder-pagination-pages"><button type="button" data-a="gotoPage" data-id="${cur - 1}" ${cur <= 1 ? 'disabled' : ''} aria-label="Previous page"><span class="material-icons">chevron_left</span></button>${btns}<button type="button" data-a="gotoPage" data-id="${cur + 1}" ${cur >= pages ? 'disabled' : ''} aria-label="Next page"><span class="material-icons">chevron_right</span></button></span></div>`;
 }
 function mappingPage() {
   const acct = esc(ledgerName());
   const on = featureOn();
   const rows = mappingRows();
   const q = S.q.trim().toLowerCase();
-  const notMapped = PRODUCTS.filter((p) => !value(p.id));
+  const fc = filterCounts();
   let h = `<div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">Mappings list</h1>
 <p class="synder-page-subtitle">Create mappings between transactions and your Chart of Accounts${on ? `, and between the products you sell and your ${acct} items` : ''}.</p></div>
 <div class="synder-page-actions">${on ? `<button type="button" class="btn-outlined" data-a="findProducts"><span class="material-icons" style="font-size:18px;margin-right:4px">search</span>Find products</button>` : ''}
@@ -178,55 +282,62 @@ ${nChanges() ? `<button type="button" class="btn" data-a="saveMap">Save changes 
   if (featureVisible() && !S.on) {
     h += `<div class="alert alert-info mb-12"><span class="material-icons">inventory_2</span><span style="flex:1">New: sync quantities sold to ${acct}, not only money. Turn it on in Settings › Products and services.</span><button type="button" class="btn-text" data-a="goSettings">Open settings</button></div>`;
   }
-  if (on && notMapped.length) {
-    h += `<div class="alert alert-warning mb-12"><span class="material-icons">warning</span><span style="flex:1">${notMapped.length} of ${PRODUCTS.length} products have no accounting item. No quantity will be posted for them. Click Find products, or pick an item in the Accounting item column.</span><button type="button" class="btn-text" data-a="onlyNotOn">Show only not mapped</button></div>`;
+  if (on && !S.run && fc.unmapped) {
+    h += `<div class="alert alert-warning mb-12"><span class="material-icons">warning</span><span style="flex:1">${fc.unmapped} of ${PRODUCTS.length} products have no accounting item. No quantity will be posted for them. Click Find products, or expand a row and pick an Accounting item.</span><button type="button" class="btn-text" data-a="setFilter" data-id="unmapped">Show only not mapped</button></div>`;
+  }
+  if (on && S.run) {
+    const chip = (id, label, n) => `<button type="button" class="chip-btn ${S.filter === id ? 'on' : ''}" data-a="setFilter" data-id="${id}">${label}${n === undefined ? '' : ' <b>' + n + '</b>'}</button>`;
+    h += `<div class="alert alert-info mb-12" style="flex-wrap:wrap"><span class="material-icons">travel_explore</span><span style="flex:1;min-width:280px"><b>${S.run.matched} matched · ${fc.choice} need a choice · ${fc.none} not found</b><br>Products with exactly one SKU match were mapped. For the others, expand the row and use the Accounting item dropdown. Unmapped products get no quantity posted.</span><span style="display:inline-flex;gap:8px">${chip('choice', 'Needs a choice', fc.choice)}${chip('none', 'Not found', fc.none)}${chip('all', 'All')}</span></div>`;
   }
   h += `<div class="synder-filter-bar" style="margin-bottom:12px"><div class="synder-filter-bar-fields">
 <div class="form-field" style="width:260px"><label class="form-label" for="map-q">Product name/SKU</label><input class="input input-search" id="map-q" placeholder="Search" value="${esc(S.q)}"></div>
-${on ? `<label style="display:flex;align-items:center;gap:8px;align-self:flex-end;padding-bottom:8px;cursor:pointer"><button type="button" class="toggle ${S.onlyNot ? 'on' : ''}" role="switch" aria-checked="${S.onlyNot}" data-a="onlyNot" aria-label="Show only not mapped"></button>Show only not mapped</label>` : ''}
 </div></div>`;
   if (nChanges()) h += `<div class="alert alert-info mb-8"><span class="material-icons">info</span><span>${nChanges()} unsaved change${nChanges() === 1 ? '' : 's'}. Click Save changes to apply them.</span></div>`;
 
-  const showItemCol = on;
-  h += `<div class="table-wrap" style="overflow:visible"><table class="synder-table table--lg"><thead><tr>
-<th>Group</th><th>Account subtype</th><th>Payment gateway</th>${S.grouping.product ? '<th>Product name/SKU</th>' : ''}<th>Integration</th><th>Account</th>
-${showItemCol ? `<th><span class="tooltip-wrap">Accounting item<span class="sidebar-badge th-new">New</span><span class="tooltip">${isQbo() ? 'QuickBooks Online item of type Inventory' : 'Xero item with Track inventory on'}. Its quantity on hand moves with each summary.</span></span></th>` : ''}
-</tr></thead><tbody>`;
-  let shown = 0;
-  rows.forEach((r) => {
+  const list = rows.filter((r) => {
     const p = r.product;
-    if (q && !(p && (p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)))) return;
-    if (on && S.onlyNot && !(p && !value(p.id))) return;
-    shown += 1;
-    const v = p ? value(p.id) : '';
-    const it = v ? itemOf(v) : null;
-    const cls = p && changed(p.id) ? 'row-changed' : (on && p && !v) ? 'row-attn' : (r.cogs && on) ? 'row-off' : '';
-    const ig = integ(r.integ);
-    h += `<tr class="${cls}"><td>${r.group}${r.cogs && on ? `<span class="tooltip-wrap"><span class="chip-off">Off</span><span class="tooltip">Summary COGS is off while Sync quantities sold is on. The inventory adjustment books the cost, so these lines are not posted.</span></span>` : ''}</td>
-<td>${r.sub}</td><td>${r.gw}</td>
-${S.grouping.product ? `<td>${p ? `${esc(p.name)}<span class="cell-subtext">${esc(p.sku || 'No SKU')}</span>` : '<span class="na">All products</span>'}</td>` : ''}
-<td><span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span aria-hidden="true" style="width:20px;height:20px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;background:${ig.logo[1]}">${ig.logo[0]}</span>${esc(ig.label)}</span></td>
-<td style="white-space:nowrap">${esc(r.acct)}</td>`;
-    if (showItemCol) {
-      if (!p) {
-        h += `<td><span class="tooltip-wrap na">—<span class="tooltip">Accounting item applies to product rows only.</span></span></td>`;
-      } else {
-        h += `<td class="item-cell">`;
-        if (S.dd === p.id) h += itemDropdown(p);
-        else {
-          h += `<button type="button" class="select item-btn" data-a="openItem" data-id="${p.id}" aria-haspopup="listbox" aria-label="Accounting item for ${esc(p.name)}">${it ? `<span>${esc(it.name)}</span>` : '<span class="ph">Select item</span>'}</button>`;
-          h += it ? `<span class="cell-subtext">${esc(it.sku)} · On hand ${fmt(it.oh)}${changed(p.id) ? ' · Not saved' : ''}</span>`
-            : `<span class="cell-subtext" style="color:var(--color-yellow)">Not mapped. No quantity will be posted.</span>`;
-        }
-        h += '</td>';
-      }
+    if (q && !(p && (p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)))) return false;
+    if (on && S.filter !== 'all') {
+      if (!p || r.refund) return false;
+      const st = productState(p);
+      if (S.filter === 'unmapped') return st !== 'mapped';
+      return st === S.filter;
     }
-    h += '</tr>';
+    return true;
+  });
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / S.perPage));
+  if (S.pageNo > pages) S.pageNo = pages;
+  const pageRows = list.slice((S.pageNo - 1) * S.perPage, S.pageNo * S.perPage);
+  const pg = S.grouping.product;
+  const colN = 9 + (pg ? 1 : 0) - 1;
+  const allSel = pageRows.length > 0 && pageRows.every((r) => S.sel[r.id]);
+  h += `<div class="table-wrap" style="overflow:visible"><table class="synder-table table--lg map-table"><thead><tr>
+<th class="col-chev"></th><th class="col-check"><input class="checkbox" type="checkbox" aria-label="Select all on page" data-a="selAll" ${allSel ? 'checked' : ''}></th>
+<th>Group</th><th>Account subtype</th><th>Payment gateway</th><th>Product category</th>${pg ? '<th>Product name/SKU</th>' : ''}<th>Integration</th><th>Account</th></tr></thead><tbody>`;
+  pageRows.forEach((r) => {
+    const p = r.product;
+    const open = !!S.exp[r.id];
+    const st = p ? productState(p) : 'mapped';
+    const attn = on && p && !r.refund && st !== 'mapped';
+    const cls = p && changed(p.id) && !r.refund ? 'row-changed' : attn ? 'row-attn' : '';
+    const ig = integ(r.integ);
+    let hint = '';
+    if (on && p && !r.refund) {
+      if (st === 'choice') hint = `<span class="status status-yellow" style="margin-left:6px">${S.run.cand[p.id].length} matches</span>`;
+      else if (st === 'none') hint = `<span class="status status-grey" style="margin-left:6px">Not found</span>`;
+    }
+    h += `<tr class="${cls} ${open ? 'row-open' : ''}"><td class="col-chev"><button type="button" class="btn-icon" data-a="toggleRow" data-id="${r.id}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} row"><span class="material-icons">${open ? 'expand_less' : 'expand_more'}</span></button></td>
+<td class="col-check"><input class="checkbox" type="checkbox" aria-label="Select row" data-a="sel" data-id="${r.id}" ${S.sel[r.id] ? 'checked' : ''}></td>
+<td>${r.group}</td><td style="white-space:nowrap">${r.sub} <span class="material-icons help-icon">help_outline</span></td><td>${r.gw}</td><td>${esc(r.cat || '')}</td>
+${pg ? `<td>${p ? `${esc(p.name)}${hint}<span class="cell-subtext">${esc(p.sku || 'No SKU')}</span>` : '<span class="na">All products</span>'}</td>` : ''}
+<td><span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span aria-hidden="true" style="width:20px;height:20px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;background:${ig.logo[1]}">${ig.logo[0]}</span>${esc(ig.label)}</span></td>
+<td><select class="select" style="width:240px" aria-label="Account"><option>${esc(r.acct)}</option><option>4010 - Other Sales</option></select></td></tr>`;
+    if (open) h += `<tr class="exp-row"><td colspan="${colN + 1}" style="padding:0;border-top:0">${expandedPanel(r, on)}</td></tr>`;
   });
   h += '</tbody></table>';
-  if (!shown) h += `<div class="empty-state"><div class="material-icons empty-state-icon">check_circle</div><div class="empty-state-title">${S.onlyNot ? 'Every product has an accounting item' : 'No mappings match these filters'}</div></div>`;
-  h += '</div>';
-  if (on && !S.grouping.product) h += `<p class="text-secondary mt-8">Per-product grouping is off, so there are no product rows.</p>`;
+  if (!total) h += `<div class="empty-state"><div class="material-icons empty-state-icon">check_circle</div><div class="empty-state-title">${S.filter === 'all' ? 'No mappings match these filters' : 'Nothing in this list'}</div></div>`;
+  h += pager(total) + '</div>';
   return h + '</div>';
 }
 
@@ -301,6 +412,7 @@ function summariesPage() {
   const list = exampleSummaries();
   if (S.sumSel) return summaryDetails(list.find((s) => s.id === S.sumSel));
   let h = `<div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">Summaries</h1><p class="synder-page-subtitle">${on ? 'Each summary posts the journal entry, then the inventory documents for quantities sold and returned.' : 'Each summary posts a journal entry.'}</p></div><div class="synder-page-actions"><button type="button" class="btn">Generate summary</button></div></div><div class="synder-list-block">`;
+  if (acctMissing()) h += `<div class="alert alert-warning mb-12"><span class="material-icons">warning</span><span style="flex:1">No Inventory adjustment account is chosen, so no inventory adjustments are posted. Journal entries still sync.</span><button type="button" class="btn-text" data-a="goSettings">Choose account</button></div>`;
   if (!on) h += `<div class="alert alert-info mb-12"><span class="material-icons">info</span><span>${featureVisible() ? (L().eligible ? 'Sync quantities sold is off, so summaries post the journal entry only. Turn it on in Settings to see the inventory examples here.' : 'Sync quantities sold is not available for this QuickBooks company, so summaries post the journal entry only.') : 'Sync quantities sold is not offered for this ledger in iteration 1. Summaries post the journal entry only.'}</span></div>`;
   const attnCount = on && !S.retried ? 1 : 0;
   h += `<div class="tabs" role="tablist" style="margin-bottom:8px"><div class="tab active">All <span class="tab-count">3</span></div><div class="tab">Synced to your books <span class="tab-count">${3 - attnCount}</span></div><div class="tab">Partially synced <span class="tab-count" style="${attnCount ? 'background:var(--color-status-yellow-bg);color:var(--color-yellow)' : ''}">${attnCount}</span></div><div class="tab">Failed <span class="tab-count">0</span></div><div class="tab">Ready to sync <span class="tab-count">0</span></div><div class="tab">Rolled back <span class="tab-count">0</span></div></div>`;
@@ -331,7 +443,9 @@ ${s.failed.map((f) => `<tr><td>${esc(itemOf(f.item).name)}<span class="cell-subt
   }
   h += `<h2 class="text-subtitle1" style="margin:8px 0">Linked entities</h2>
 <div class="doc-card"><div class="doc-card-head"><div><div class="font-500">Journal entry JE-${s.id === 's1' ? '1042' : s.id === 's2' ? '1041' : '1040'}</div><div class="kv">${on ? 'No Summary COGS lines: the inventory documents book the cost' : 'Includes Summary COGS lines'}</div></div><span class="status status-green">Synced</span></div></div>`;
-  if (on) {
+  if (acctMissing()) {
+    h += `<div class="alert alert-warning mt-8"><span class="material-icons">warning</span><span style="flex:1">Nothing was posted for quantities: no Inventory adjustment account is chosen in Settings.</span><button type="button" class="btn-text" data-a="goSettings">Choose account</button></div>`;
+  } else if (on) {
     const lines = s.lines.slice();
     if (S.retried && s.failed) s.failed.forEach((f) => lines.push({ item: f.item, sold: Math.abs(f.qty), ret: 0 }));
     buildDocs(lines, s.id === 's1' ? '0012' : s.id === 's2' ? '0011' : '0010').forEach((d) => { h += docCard(d); });
@@ -348,16 +462,17 @@ ${s.failed.map((f) => `<tr><td>${esc(itemOf(f.item).name)}<span class="cell-subt
 }
 
 // ---------------------------------------------------------------- Settings
-function acctPicker(disabled) {
-  const sel = S.adjAcct;
+// ---------------------------------------------------------------- Settings
+function acctPicker() {
+  const sel = S.adjAcct; const miss = !sel;
   let h = `<div class="form-field"><label class="form-label req" for="adj-btn">Inventory adjustment account</label><div class="picker">
-<button type="button" id="adj-btn" class="select picker-btn" data-a="${disabled ? 'noop' : 'acctDD'}" ${disabled ? 'disabled' : ''} aria-haspopup="listbox" style="${S.acctErr ? 'border-color:var(--color-red)' : ''}">${sel ? esc(sel) : '<span style="color:var(--text-placeholder)">Select account</span>'}</button>`;
+<button type="button" id="adj-btn" class="select picker-btn" data-a="acctDD" aria-haspopup="listbox" style="${miss ? 'border-color:var(--color-red)' : ''}">${sel ? esc(sel) : '<span style="color:var(--text-placeholder)">Select account</span>'}</button>`;
   if (S.acctDD) {
     h += `<div class="dropdown-menu show" role="listbox"><div class="dd-head">Cost of Goods Sold accounts</div>${S.accts.map((a) => `<button type="button" class="dropdown-item dd-opt" data-a="pickAcct" data-id="${esc(a)}"><span>${esc(a)}</span><span class="text-secondary">Cost of Goods Sold</span></button>`).join('')}
 <div class="dropdown-divider"></div><button type="button" class="dropdown-item dd-add" data-a="createAcct"><span class="material-icons" style="font-size:20px">add</span>Create new account</button></div>`;
   }
   h += `</div><div class="form-hint">This account will be used to adjust inventory in case of shrinkage or different write-offs</div>`;
-  if (S.acctErr) h += `<div class="err-text"><span class="material-icons">error</span>${esc(S.acctErr)}</div>`;
+  if (miss) h += `<div class="err-text"><span class="material-icons">error</span>Choose an Inventory adjustment account. Until you do, no inventory adjustments are posted.</div>`;
   return h + '</div>';
 }
 function qtySettingBox() {
@@ -369,10 +484,10 @@ function qtySettingBox() {
     ? `When enabled, each summary also moves quantity on hand in ${acct}: one inventory adjustment is posted next to the journal entry. Map your products to ${acct} items on the Mapping page.`
     : `When enabled, each summary also moves quantity on hand in Xero: a credit note for quantities sold and a $0 bill for quantities returned to stock, next to the journal entry. Map your products to Xero items on the Mapping page.`;
   let h = `<div class="set-box"><div class="set-box-head"><div style="display:flex;gap:8px;align-items:center"><span class="font-500">Quantities sold</span><span class="badge-new">New</span></div><div class="text-secondary">${desc}</div></div>`;
-  if (q && eligible) h += `<div class="set-sub">${acctPicker(false)}</div>`;
-  if (!q) h += `<div class="set-sub text-secondary" style="display:flex;gap:8px;align-items:flex-start"><span class="material-icons" style="font-size:18px">info</span><span>No account to choose. Each line uses the item's own inventory asset account and COGS account in Xero.</span></div>`;
   h += `<div class="set-row ${eligible ? '' : 'disabled'}"><div><div>Sync quantities sold</div>${eligible ? '' : `<div style="font-size:12px;line-height:16px;margin-top:2px;color:var(--text-secondary)">Not available for this QuickBooks company: inventory adjustments through the API need a US company on QuickBooks Plus or Advanced.</div>`}</div>
 <button type="button" class="toggle ${featureOn() ? 'on' : ''}" role="switch" aria-checked="${featureOn()}" aria-label="Sync quantities sold" data-a="toggleQty" ${eligible ? '' : 'disabled'}></button></div>`;
+  if (featureOn() && q) h += `<div class="set-sub">${acctPicker()}</div>`;
+  if (featureOn() && !q) h += `<div class="set-sub text-secondary" style="display:flex;gap:8px;align-items:flex-start"><span class="material-icons" style="font-size:18px">info</span><span>No account to choose. Each line uses the item's own inventory asset account and COGS account in Xero.</span></div>`;
   if (featureOn()) {
     h += `<div class="set-row"><div><div>Post sold and returned quantities separately</div><div class="text-secondary" style="font-size:12px;line-height:16px;margin-top:2px">${S.separate
       ? 'On: separate increase and decrease documents. Example: 2 sold and 10 returned post as −2 in a decrease document and +10 in an increase document.'
@@ -390,7 +505,7 @@ function cogsBox() {
   const locked = featureOn();
   let h = `<div class="set-box"><div class="set-box-head"><div class="font-500">COGS</div></div>`;
   if (locked) h += `<div class="set-sub"><div class="alert alert-info"><span class="material-icons">lock</span><span>Turned off and locked while Sync quantities sold is on. The inventory adjustment replaces the COGS entry, so Summary COGS would book the cost twice.</span></div></div>`;
-  INTEGRATIONS.forEach((i) => {
+  COGS_TOGGLES.forEach((i) => {
     const v = S.cogs[i.id];
     h += `<div class="set-row ${locked ? 'disabled' : ''}"><span style="display:inline-flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:20px;height:20px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;background:${i.logo[1]}">${i.logo[0]}</span>${esc(i.label)}</span>
 <button type="button" class="toggle ${v ? 'on' : ''}" role="switch" aria-checked="${v}" aria-label="COGS for ${esc(i.label)}" data-a="toggleCogs" data-id="${i.id}" ${locked ? 'disabled' : ''}></button></div>`;
@@ -430,19 +545,10 @@ function modal() {
   if (m.type === 'confirmOn') {
     const items = [];
     if (m.grouping) items.push('<li>Per-product grouping stays on and locked while Sync quantities sold is on, because quantities are counted per product. Changing the grouping may require additional mapping.</li>');
+    if (m.category) items.push('<li>Group by product category will be turned off. You can group mapping either by product/SKU or by product category.</li>');
     if (m.cogs) items.push('<li>Summary COGS will be turned off for all integrations. The inventory adjustment replaces the COGS entry, so Summary COGS would book the cost twice.</li>');
     return wrap('Turn on Sync quantities sold?', `<p style="margin:0 0 8px">${m.grouping ? 'This will also turn on per-product grouping.' : 'Summary COGS will be turned off.'}</p><ul style="margin:0;padding-left:20px;color:var(--text-secondary)">${items.join('')}</ul>`,
       '<button type="button" class="btn-outlined" data-a="closeModal">Cancel</button><button type="button" class="btn" data-a="confirmOn">Confirm</button>', 'modal-confirm');
-  }
-  if (m.type === 'choose') {
-    const blocks = m.ids.map((pid) => {
-      const p = prodOf(pid);
-      return `<div class="choose-block"><div class="font-500">${esc(p.name)} <span class="text-secondary" style="font-weight:400">· ${esc(p.sku || 'No SKU')} · ${esc(integ(p.src).label)}</span></div><div class="text-secondary" style="margin:2px 0 4px">${candidates(p).length} items match. Choose one.</div>
-${candidates(p).map((it) => `<label class="cand"><input type="radio" name="c-${pid}" data-a="choose" data-id="${pid}|${it.id}" ${m.picks[pid] === it.id ? 'checked' : ''}><span>${esc(it.name)}<span class="cell-subtext">${esc(it.sku)} · On hand ${fmt(it.oh)}</span></span></label>`).join('')}</div>`;
-    }).join('');
-    const n = Object.keys(m.picks).length;
-    return wrap('Choose an item', `<p style="margin:0 0 4px">${m.found ? `${m.found} product${m.found === 1 ? '' : 's'} matched one item and ${m.found === 1 ? 'is' : 'are'} now mapped. ` : ''}These products match several items in ${esc(ledgerName())}. Nothing is saved for a product until you choose.</p>${blocks}`,
-      `<button type="button" class="btn-outlined" data-a="closeModal">Skip for now</button><button type="button" class="btn" data-a="applyChoices" ${n ? '' : 'disabled'}>Use selected (${n})</button>`);
   }
   if (m.type === 'createAcct') {
     return wrap('Create new account', `<div style="display:flex;flex-direction:column;gap:16px"><div class="form-field"><label class="form-label req" for="na-name">Account name</label><input class="input" id="na-name" value="${esc(m.name)}"></div>
@@ -453,16 +559,18 @@ ${candidates(p).map((it) => `<label class="cand"><input type="radio" name="c-${p
   if (m.type === 'dims') {
     const on = featureOn();
     const d = (label, checked, note, locked) => `<label class="dropdown-item" style="cursor:${locked ? 'default' : 'pointer'}"><input class="checkbox" type="checkbox" ${checked ? 'checked' : ''} ${locked ? 'disabled' : ''}><span style="flex:1">${label}</span>${note ? `<span class="text-secondary" style="font-size:12px">${note}</span>` : ''}</label>`;
-    return wrap('Dimensions', `<div>${d('Account', true, 'Required', true)}${isQbo() ? d('Class', false) + d('Location', false) : d('Tracking category', false)}${d('Tax code', false)}
-${featureVisible() ? d('Accounting item <span class="sidebar-badge">New</span>', on, on ? 'On while Sync quantities sold is on' : 'Turns on with Sync quantities sold', true) : ''}</div>`,
+    return wrap('Dimensions', `<div>${d('Account', true, 'Required', true)}${isQbo() ? d('Class', true) + d('Location', false) : d('Tracking category', true)}${d('Tax code', false)}
+${featureVisible() ? d('Accounting item <span class="sidebar-badge">New</span>', on, on ? 'Shown in the expanded row' : 'Turns on with Sync quantities sold', true) : ''}</div>`,
       '<button type="button" class="btn-outlined" data-a="closeModal">Cancel</button><button type="button" class="btn" data-a="closeModal">Apply</button>');
   }
   if (m.type === 'guide') {
     return wrap('How to demo', `<div class="guide"><p style="margin:0">Sample company My Great Bread. All names, SKUs and amounts are invented. Built to FDD v3 (draft).</p><ol>
-<li><b>Settings</b> (sidebar › Settings › Products and services). Pick an Inventory adjustment account (QBO), then turn on <b>Sync quantities sold</b>. Try the toggle without an account first to see the required message.</li>
-<li>The confirm dialog turns on per-product grouping and turns off Summary COGS. COGS toggles lock; Settings › Mapping shows grouping locked on.</li>
-<li><b>Mapping</b> (sidebar › Mappings list). Accounting item is a new column on the Sales rows. Click <b>Find products</b>: single matches are used right away; products with several matches open <b>Choose an item</b>; no match stays blank and shows that no quantity will be posted.</li>
-<li><b>Summaries</b> › Dec 5 › See details: Attention required with skipped lines and Retry. Dec 4 shows a synced adjustment for a late sale. Flip "Post sold and returned quantities separately" in Settings and reopen a summary to see the documents change.</li>
+<li><b>Settings</b> (sidebar › Settings › Products and services). The "Quantities sold" box has the description and the <b>Sync quantities sold</b> toggle. QBO: no account picker yet. Turn the toggle on.</li>
+<li>The confirm dialog explains that per-product grouping turns on (and category grouping off) and Summary COGS turns off. After <b>Confirm</b>: COGS toggles lock, and below the toggle the required <b>Inventory adjustment account</b> picker appears, preselected with "Cost of Goods Sold". In the top bar set "Account Cost of Goods Sold exists: No" first, to see it empty with the required error (and summaries posting nothing).</li>
+<li><b>Mapping</b> (sidebar › Mappings list). The table follows the real page: chevron, checkbox, Group, Account subtype, Payment gateway, Product category, Integration, Account, paging at the bottom (72 products, so several pages). <b>Expand a row</b> (chevron): the grey panel shows Class and, with the setting on, the new <b>Accounting item</b> dropdown next to it.</li>
+<li>Click <b>Find products</b>. Only products with exactly one SKU match are mapped. The banner shows "matched · need a choice · not found" with the filters Needs a choice / Not found / All. Rows with several SKU matches show a "3 matches" tag.</li>
+<li>Expand a "matches" row and open Accounting item: the matches are pinned on top, with a search box below. Type (for example "flour" or "ITM-10"): a short loading state, then only the top 8 results and "Keep typing to narrow". Not-found rows get the same search without pinned matches. Choose, then <b>Save changes</b>.</li>
+<li><b>Summaries</b> › Dec 5 › See details: Attention required with skipped lines and Retry. Dec 4 shows a synced adjustment for a late sale. Flip "Post sold and returned quantities separately" in Settings to see the documents change.</li>
 <li>Switch the demo ledger in the top bar: QBO (non-US) shows the toggle disabled with a reason; Xero has no account picker and posts a credit note and a $0 bill; Sage / NetSuite / Puzzle hides the setting.</li></ol></div>`,
       '<button type="button" class="btn" data-a="closeModal">Got it</button>');
   }
@@ -500,42 +608,47 @@ function pageFromHash() {
 function turnOnNow() {
   S.on = true; S.grouping.product = true; S.grouping.category = false;
   S.cogs = { Shopify: false, Amazon: false };
-  S.modal = null; S.acctErr = '';
-  flash('Sync quantities sold is on. Map your products on the Mapping page.');
+  if (isQbo() && !S.adjAcct && S.accts.includes(COGS_ACCT)) S.adjAcct = COGS_ACCT;   // preselect "Cost of Goods Sold" if it exists
+  S.modal = null; S.pageNo = 1;
+  flash(isQbo() && !S.adjAcct ? 'Sync quantities sold is on. Choose an Inventory adjustment account.' : 'Sync quantities sold is on. Map your products on the Mapping page.');
 }
+function closeDD() { S.dd = null; S.ddq = ''; S.ddLoading = false; S.ddRes = null; S.acctDD = false; clearTimeout(searchTimer); }
 const A = {
   noop() {},
   noProducts() { flash('Products and services page is unchanged in this iteration. Mapping happens on the Mapping page.', 'info'); },
   guide() { S.modal = { type: 'guide' }; },
   resetAll() { S = freshState({ ledger: S.ledger, page: S.page }); },
-  ledger(id) { const keep = { on: S.on, map: S.map, grouping: S.grouping, cogs: S.cogs, adjAcct: S.adjAcct, accts: S.accts, separate: S.separate, retried: S.retried };
-    S.ledger = id; S.dd = null; S.acctDD = false; S.acctErr = ''; S.modal = null; Object.assign(S, keep);
+  ledger(id) {
+    const keep = { on: S.on, map: S.map, drafts: S.drafts, run: S.run, grouping: S.grouping, cogs: S.cogs, adjAcct: S.adjAcct, hasCogsAcct: S.hasCogsAcct, accts: S.accts, separate: S.separate, retried: S.retried, exp: S.exp };
+    S.ledger = id; closeDD(); S.modal = null; Object.assign(S, keep);
     if (!L().eligible) S.cogs = { Shopify: true, Amazon: true };
     else if (S.on) S.cogs = { Shopify: false, Amazon: false };
-    if (S.page === 'settings') S.section = 'ps'; },
+    if (S.page === 'settings') S.section = 'ps';
+  },
+  hasCogs(v) { S.hasCogsAcct = v === 'true'; S.accts = acctList(S.hasCogsAcct).concat(S.accts.filter((a) => !BASE_ACCTS.includes(a) && a !== COGS_ACCT));
+    if (S.adjAcct && !S.accts.includes(S.adjAcct)) S.adjAcct = '';
+    if (S.on && isQbo() && !S.adjAcct && S.hasCogsAcct) S.adjAcct = COGS_ACCT; },
   goMapping() { S.page = 'mapping'; S.sumSel = null; },
   goSummaries() { S.page = 'summaries'; S.sumSel = null; },
   goSettings() { S.back = S.page === 'settings' ? 'mapping' : S.page; S.page = 'settings'; S.section = 'ps'; S.modal = null; },
   closeSettings() { S.page = S.back || 'mapping'; S.acctDD = false; },
   section(id) { S.section = id; S.acctDD = false; if (S.page !== 'settings') { S.back = S.page; S.page = 'settings'; } },
   closeModal() { S.modal = null; },
-  closeDD() { S.dd = null; S.ddq = ''; S.acctDD = false; },
   // settings
   acctDD() { S.acctDD = !S.acctDD; },
-  pickAcct(a) { S.adjAcct = a; S.acctDD = false; S.acctErr = ''; },
-  createAcct() { S.acctDD = false; S.modal = { type: 'createAcct', name: 'Cost of Goods Sold - Inventory' }; },
+  pickAcct(a) { S.adjAcct = a; S.acctDD = false; },
+  createAcct() { S.acctDD = false; S.modal = { type: 'createAcct', name: S.accts.includes(COGS_ACCT) ? 'Cost of Goods Sold - Inventory' : COGS_ACCT }; },
   doCreateAcct() { const el = document.getElementById('na-name'); const n = (el && el.value.trim()) || 'New COGS account';
-    if (!S.accts.includes(n)) S.accts.push(n); S.adjAcct = n; S.acctErr = ''; S.modal = null; flash(n + ' was created in QuickBooks Online and selected.'); },
+    if (!S.accts.includes(n)) S.accts.push(n); S.adjAcct = n; S.modal = null; flash(n + ' was created in QuickBooks Online and selected.'); },
   toggleQty() {
     if (!L().eligible) return;
     if (S.on) {
-      S.on = false;
+      S.on = false; S.dd = null;
       flash('Sync quantities sold is off. Per-product grouping is unlocked and stays on. COGS stays off until you turn it on.', 'info');
       return;
     }
-    if (isQbo() && !S.adjAcct) { S.acctErr = 'Choose an Inventory adjustment account first.'; return; }
-    const cogsOn = INTEGRATIONS.some((i) => S.cogs[i.id]);
-    if (!S.grouping.product || cogsOn) { S.modal = { type: 'confirmOn', grouping: !S.grouping.product, cogs: cogsOn }; return; }
+    const cogsOn = COGS_TOGGLES.some((i) => S.cogs[i.id]);
+    if (!S.grouping.product || cogsOn) { S.modal = { type: 'confirmOn', grouping: !S.grouping.product, category: S.grouping.category, cogs: cogsOn }; return; }
     turnOnNow();
   },
   confirmOn() { turnOnNow(); },
@@ -546,38 +659,42 @@ const A = {
     S.grouping[k] = !S.grouping[k];
     if (k === 'product' && S.grouping.product) S.grouping.category = false;
     if (k === 'category' && S.grouping.category) S.grouping.product = false;
+    S.pageNo = 1;
   },
   // mapping
   dims() { S.modal = { type: 'dims' }; },
-  onlyNot() { S.onlyNot = !S.onlyNot; },
-  onlyNotOn() { S.onlyNot = true; },
-  openItem(id) { S.dd = id; S.ddq = ''; setTimeout(() => { const el = document.getElementById('dd-q'); if (el) el.focus(); }, 0); },
-  pickItem(itemId) { S.drafts[S.dd] = itemId; S.dd = null; S.ddq = ''; },
-  clearItem() { S.drafts[S.dd] = ''; S.dd = null; S.ddq = ''; },
+  setFilter(f) { S.filter = f; S.pageNo = 1; },
+  toggleRow(id) { if (S.exp[id]) { delete S.exp[id]; closeDD(); } else S.exp[id] = true; },
+  sel(id) { S.sel[id] = !S.sel[id]; },
+  selAll() { const rows = visiblePageRowIds(); const on = !rows.every((i) => S.sel[i]); rows.forEach((i) => { S.sel[i] = on; }); },
+  gotoPage(n) { S.pageNo = Math.max(1, Number(n)); closeDD(); },
+  openItem(id) { closeDD(); S.dd = id; setTimeout(() => { const el = document.getElementById('dd-q'); if (el) el.focus(); }, 0); },
+  pickItem(itemId) { S.drafts[S.dd] = itemId; closeDD(); },
+  clearItem() { S.drafts[S.dd] = ''; closeDD(); },
+  clearItemNow(pid) { S.drafts[pid] = ''; closeDD(); },
   saveMap() { const n = nChanges(); PRODUCTS.forEach((p) => { if (changed(p.id)) { if (S.drafts[p.id]) S.map[p.id] = S.drafts[p.id]; else delete S.map[p.id]; } }); S.drafts = {}; flash('Saved ' + n + ' mapping' + (n === 1 ? '' : 's') + '.'); },
   findProducts() {
     if (!S.grouping.product) { flash('Turn on per-product grouping first.', 'info'); return; }
-    let found = 0; const several = []; let none = 0;
+    const run = { matched: 0, status: {}, cand: {} };
     PRODUCTS.forEach((p) => {
       if (value(p.id)) return;                    // already mapped: unchanged (FDD 1.3 scenario 4)
-      const c = candidates(p);
-      if (c.length === 1) { S.map[p.id] = c[0].id; delete S.drafts[p.id]; found += 1; }
-      else if (c.length > 1) several.push(p.id);
-      else none += 1;
+      const c = skuMatches(p);
+      if (c.length === 1) { S.map[p.id] = c[0].id; delete S.drafts[p.id]; run.matched += 1; }
+      else if (c.length > 1) { run.status[p.id] = 'choice'; run.cand[p.id] = c.map((x) => x.id); }
+      else run.status[p.id] = 'none';
     });
-    if (several.length) S.modal = { type: 'choose', ids: several, picks: {}, found };
-    else if (found || none) flash(`Find products: ${found} mapped${none ? `, ${none} with no match (map them by hand)` : ''}.`);
-    else flash('Every product already has an accounting item.', 'info');
+    S.run = run; S.filter = 'all'; S.pageNo = 1;
+    const ch = Object.keys(run.status).filter((k) => run.status[k] === 'choice').length;
+    flash(`Find products: ${run.matched} matched, ${ch} need a choice, ${Object.keys(run.status).length - ch} not found.`);
   },
-  choose(v) { const [pid, iid] = v.split('|'); S.modal.picks[pid] = iid; },
-  applyChoices() { const picks = S.modal.picks; const n = Object.keys(picks).length; Object.keys(picks).forEach((pid) => { S.map[pid] = picks[pid]; delete S.drafts[pid]; }); S.modal = null; flash(n + ' product' + (n === 1 ? '' : 's') + ' mapped.'); },
   // summaries
   openSummary(id) { S.sumSel = id; },
   closeSummary() { S.sumSel = null; },
   retry() { S.retried = true; flash('Retry posted the skipped lines. Attention required is cleared.'); }
 };
+function visiblePageRowIds() { return Array.from(document.querySelectorAll('input[data-a="sel"]')).map((el) => el.dataset.id); }
 document.addEventListener('click', (e) => {
-  if ((S.dd || S.acctDD) && !e.target.closest('.item-cell, .picker')) { S.dd = null; S.ddq = ''; S.acctDD = false; render(); return; }
+  if ((S.dd || S.acctDD) && !e.target.closest('.dim-box.open, .picker')) { closeDD(); render(); return; }
   const el = e.target.closest('[data-a]');
   if (!el || el.disabled) return;
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
@@ -585,10 +702,18 @@ document.addEventListener('click', (e) => {
   if (fn) { fn(el.dataset.id); setHash(); render(); }
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'dd-q') { S.ddq = e.target.value; render(); }
-  else if (e.target.id === 'map-q') { S.q = e.target.value; render(); }
+  if (e.target.id === 'dd-q') {
+    S.ddq = e.target.value; S.ddRes = null;
+    clearTimeout(searchTimer);
+    if (S.ddq.trim()) {
+      S.ddLoading = true;
+      searchTimer = setTimeout(() => { S.ddLoading = false; S.ddRes = serverSearch(S.ddq); render(); }, 450);   // simulated server round trip
+    } else S.ddLoading = false;
+    render();
+  } else if (e.target.id === 'map-q') { S.q = e.target.value; S.pageNo = 1; render(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { S.dd = null; S.acctDD = false; S.modal = null; render(); } });
+document.addEventListener('change', (e) => { if (e.target.id === 'pp') { S.perPage = Number(e.target.value); S.pageNo = 1; render(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDD(); S.modal = null; render(); } });
 window.addEventListener('hashchange', () => { const p = pageFromHash(); if (p !== S.page) { if (p === 'settings') { S.back = S.page; } S.page = p; S.sumSel = null; render(); } });
 
 S = freshState({ page: pageFromHash() });

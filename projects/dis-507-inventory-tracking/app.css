@@ -55,3 +55,26 @@ button.toggle[disabled] { opacity: .45; cursor: not-allowed; }
 .mt-8 { margin-top: 8px; }
 .mb-8 { margin-bottom: 8px; }
 .mb-12 { margin-bottom: 12px; }
+
+/* ---- Mapping page, real-page layout (v2) ---- */
+.map-table th.col-chev, .map-table td.col-chev { width: 44px; padding: 0 4px; text-align: center; }
+.map-table tr.row-open > td { border-bottom-color: transparent; }
+.map-table tr.exp-row > td { background: #fff; }
+.dim-panel { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 16px 24px 20px 88px; background: var(--color-grey-5, #F5F6F8); border-bottom: 1px solid var(--border-default); }
+.dim-field { display: flex; flex-direction: column; gap: 4px; width: 300px; }
+.dim-label { font-size: 12px; line-height: 16px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.dim-box { position: relative; display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 8px 0 12px; border: 1px solid rgba(0,0,0,.23); border-radius: 4px; background: #fff; width: 100%; box-sizing: border-box; font: 14px/20px Roboto, sans-serif; color: var(--text-primary); text-align: left; }
+button.dim-box { cursor: pointer; }
+.dim-box.open { border-color: var(--color-primary); padding: 0; display: block; background: transparent; border: 0; min-height: 0; }
+.dim-val { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dim-val.ph { color: var(--text-placeholder, rgba(0,0,0,.38)); }
+.dim-x, .dim-arrow { font-size: 20px; color: var(--color-grey-50, #6B7280); }
+.dim-x { cursor: pointer; }
+.dim-sep { width: 1px; height: 20px; background: rgba(0,0,0,.2); }
+.dd-search .input { width: 100%; box-sizing: border-box; border-color: var(--color-primary); }
+.dim-box.open .dropdown-menu { top: 44px; width: 100%; max-height: 420px; overflow-y: auto; z-index: 160; }
+.dd-note { display: flex; align-items: center; gap: 8px; padding: 6px 12px; color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+.chip-btn { border: 1px solid var(--color-primary); background: #fff; color: var(--color-primary); border-radius: 16px; padding: 3px 12px; font: 14px/20px Roboto, sans-serif; cursor: pointer; white-space: nowrap; }
+.chip-btn.on { background: var(--color-primary); color: #fff; }
+.synder-pagination--spaced { margin-top: 8px; padding: 0 8px; }
+.dim-label .sidebar-badge { margin-left: 0 !important; }
