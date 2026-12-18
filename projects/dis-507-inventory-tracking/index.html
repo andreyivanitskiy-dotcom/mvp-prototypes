@@ -1383,7 +1383,7 @@ function freshState(k) {
     hasCogsAcct: true, adjAcct: '', accts: acctList(true), separate: false,
     map: {}, drafts: {}, cand: {}, seen: {}, cogsBefore: null, offCogs: true, newIn: false,
     filter: 'all', filterP: 'all', q: '', qP: '', pageNo: 1, perPage: 25, exp: {}, sel: {},
-    promoClosed: false, firstSynced: false, dd: null, ddq: '', ddLoading: false, ddRes: null, acctDD: false, modal: null, sumSel: null, retried: false, toast: null
+    promoClosed: false, firstSynced: false, dd: null, ddq: '', ddLoading: false, ddRes: null, acctDD: false, modal: null, sumSel: null, resynced: false, toast: null
   };
 }
 const L = () => LEDGERS[S.ledger];
@@ -1583,15 +1583,13 @@ function exampleSummaries() {
   return [
     { id: 's1', date: 'Dec 6, 2026', integ: 'Shopify', tx: 214, amount: 4812.40, status: 'ok', lines: [{ item: 'i1', sold: 14, ret: 2 }, { item: 'i3', sold: 40, ret: 0 }, { item: 'i2', sold: 6, ret: 1 }, { item: 'i7', sold: 3, ret: 0 }], notMapped: [{ p: 'p9', sold: 2 }] },
     { id: 's2', date: 'Dec 5, 2026', integ: 'Shopify', tx: 187, amount: 3990.15, status: 'attn', lines: [{ item: 'i1', sold: 11, ret: 0 }, { item: 'i3', sold: 35, ret: 4 }],
-      failed: isQbo() ? [{ item: 'i6', qty: -5, kind: 'stock' }, { item: 'i4', qty: -8, kind: 'other', msg: 'The item is inactive' }] : [{ item: 'i6', qty: -5, kind: 'stock' }, { item: 'i12', qty: -2, kind: 'nocost' }], notMapped: [{ p: 'p10', sold: 3 }] },
+      failMsg: 'Not enough stock for Bread Knife (KNF-01): 3 on hand, 5 needed.', notMapped: [{ p: 'p10', sold: 3 }] },
     { id: 's3', date: 'Dec 4, 2026', integ: 'Amazon', tx: 96, amount: 1544.00, status: 'ok', lines: [{ item: 'i1', sold: 9, ret: 0 }, { item: 'i6', sold: 1, ret: 0 }], delta: { date: 'Dec 6, 2026', lines: [{ item: 'i1', sold: 2, ret: 0 }] }, notMapped: [] }
   ];
 }
-function errorText(f) {
-  const it = itemOf(f.item); const led = ledgerName();
-  if (f.kind === 'stock') return `Not enough stock in ${led}: ${fmt(it.oh)} on hand, ${fmt(Math.abs(f.qty))} needed. Add stock, then click Retry.`;
-  if (f.kind === 'nocost') return 'No quantity or cost in Xero, so the adjustment can\'t be priced. Record a purchase or opening quantity, then click Retry.';
-  return `${led} rejected it: ${f.msg}. Fix it in ${led}, then click Retry.`;
+function failText(s) {
+  const led = ledgerName(); const doc = isQbo() ? 'the inventory adjustment' : 'the inventory documents';
+  return `${led} rejected ${doc}: ${s.failMsg} Nothing was synced for this summary. Fix it in ${led}, then click Resync.`;
 }
 function buildDocs(lines, ref) {
   const net = !S.separate; const dec = []; const inc = [];
@@ -1611,52 +1609,41 @@ function buildDocs(lines, ref) {
   return docs;
 }
 function docCard(d) {
-  let sub; let t;
-  if (d.kind === 'qbo') {
-    sub = `Inventory adjustment account: ${esc(d.acct)}`;
-    t = `<table class="synder-table"><thead><tr><th>Item</th><th class="col-amount">Qty change</th></tr></thead><tbody>${d.lines.map((l) => `<tr><td>${esc(itemOf(l.item).name)}<span class="cell-subtext">${esc(itemOf(l.item).sku)}</span></td><td class="col-amount">${l.qty > 0 ? '+' : ''}${fmt(l.qty)}</td></tr>`).join('')}</tbody></table>`;
-  } else {
-    sub = '$0 total · each item line has an offsetting line';
-    const rows = [];
-    d.lines.forEach((l) => { const it = itemOf(l.item); const q = Math.abs(l.qty); rows.push(`<tr><td>${esc(it.name)}<span class="cell-subtext">${esc(it.sku)}</span></td><td class="col-amount">${fmt(q)}</td><td class="col-amount">${money(it.cost)}</td><td class="col-amount">${money(q * it.cost)}</td></tr>`, `<tr><td class="text-secondary">Inventory adjustment</td><td class="col-amount">${fmt(q)}</td><td class="col-amount">${money(-it.cost)}</td><td class="col-amount">${money(-q * it.cost)}</td></tr>`); });
-    t = `<table class="synder-table"><thead><tr><th>Line</th><th class="col-amount">Qty</th><th class="col-amount">Unit price</th><th class="col-amount">Amount</th></tr></thead><tbody>${rows.join('')}<tr><td colspan="3"><b>Total</b></td><td class="col-amount"><b>$0.00</b></td></tr></tbody></table>`;
-  }
-  return `<div class="box box--white doc-card"><div class="doc-head"><div><div class="text-bold">${esc(d.title)}</div><div class="text-secondary">${sub}</div></div><span class="status status-green">Synced</span></div>${t}</div>`;
+  const sub = d.kind === 'qbo' ? `Inventory adjustment account: ${esc(d.acct)}` : d.kind === 'xcn' ? 'Supplier credit note · $0 total' : 'Bill · $0 total';
+  return `<div class="box box--white doc-card"><div class="doc-head"><div><div class="text-bold">${esc(d.title)}</div><div class="text-secondary">${sub}</div></div><span class="status status-green">Synced</span></div></div>`;
 }
 function summariesPage() {
   const on = featureOn(); const list = exampleSummaries();
   if (S.sumSel) return summaryDetails(list.find((s) => s.id === S.sumSel));
-  const attnCount = on && !S.retried ? 1 : 0;
+  const failedCount = on && !S.resynced ? 1 : 0;
   let h = `<div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">Summaries</h1><p class="synder-page-subtitle">${on ? 'Each summary syncs a journal entry and the quantities sold.' : 'Each summary syncs a journal entry.'}</p></div><div class="synder-page-actions"><button type="button" class="btn">Generate summary</button></div></div><div class="synder-list-block">`;
   if (acctMissing()) h += `<div class="alert alert-warning"><span class="material-icons">warning</span><span style="flex:1">Quantities don't sync: choose an Inventory adjustment account.</span><button type="button" class="btn-text" data-a="goSettings">Go to Settings</button></div>`;
-  h += `<div class="tabs" role="tablist"><div class="tab active">All <span class="tab-count">3</span></div><div class="tab">Synced <span class="tab-count">${3 - attnCount}</span></div><div class="tab">Partly synced <span class="tab-count" ${attnCount ? 'style="background:var(--color-status-yellow-bg);color:var(--color-yellow)"' : ''}>${attnCount}</span></div><div class="tab">Failed <span class="tab-count">0</span></div><div class="tab">Ready to sync <span class="tab-count">0</span></div></div>`;
+  h += `<div class="tabs" role="tablist"><div class="tab active">All <span class="tab-count">3</span></div><div class="tab">Synced <span class="tab-count">${3 - failedCount}</span></div><div class="tab">Failed <span class="tab-count" ${failedCount ? 'style="background:var(--color-status-red-bg);color:var(--color-red)"' : ''}>${failedCount}</span></div><div class="tab">Ready to sync <span class="tab-count">0</span></div></div>`;
   h += `<div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>Date</th><th>Integration</th><th class="col-amount">Transactions</th><th class="col-amount">Amount</th><th>Sync status</th>${on ? '<th>Quantities</th>' : ''}<th class="col-actions"></th></tr></thead><tbody>`;
   list.forEach((s) => {
-    const attn = on && s.status === 'attn' && !S.retried;
+    const failed = on && s.status === 'attn' && !S.resynced;
     const nDocs = on ? buildDocs(s.lines, '').length + (s.delta ? buildDocs(s.delta.lines, '').length : 0) : 0;
-    h += `<tr class="row-clickable ${attn ? 'row-attn' : ''}" data-a="openSummary" data-id="${s.id}"><td>${s.date}</td><td>${integName(s.integ)}</td><td class="col-amount">${s.tx}</td><td class="col-amount">${money(s.amount)}</td>
-<td>${attn ? '<span class="status status-yellow">Partly synced</span><span class="cell-subtext">Attention required</span>' : '<span class="status status-green">Synced</span>'}</td>
-${on ? `<td>${attn ? `${s.failed.length} items not synced` : `${nDocs} document${nDocs === 1 ? '' : 's'} synced`}</td>` : ''}<td class="col-actions"><button type="button" class="btn-icon btn-dots" aria-label="Actions"><span class="material-icons">more_horiz</span></button></td></tr>`;
+    h += `<tr class="row-clickable" data-a="openSummary" data-id="${s.id}"><td>${s.date}</td><td>${integName(s.integ)}</td><td class="col-amount">${s.tx}</td><td class="col-amount">${money(s.amount)}</td>
+<td>${failed ? '<span class="status status-red">Failed</span>' : '<span class="status status-green">Synced</span>'}</td>
+${on ? `<td>${failed ? 'Not synced' : `${nDocs} document${nDocs === 1 ? '' : 's'} synced`}</td>` : ''}<td class="col-actions"><button type="button" class="btn-icon btn-dots" aria-label="Actions"><span class="material-icons">more_horiz</span></button></td></tr>`;
   });
   return h + '</tbody></table></div></div>';
 }
 function summaryDetails(s) {
-  const on = featureOn(); const attn = on && s.status === 'attn' && !S.retried;
+  const on = featureOn(); const failed = on && s.status === 'attn' && !S.resynced;
   let h = `<a class="page-back" href="#" data-a="closeSummary">Summaries list</a>
 <div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">Summary ${s.date}</h1><p class="synder-page-subtitle">${esc(integ(s.integ).label)} · ${s.tx} transactions · ${money(s.amount)}</p></div>
-<div class="synder-page-actions">${attn ? '<span class="status status-yellow">Partly synced</span>' : '<span class="status status-green">Synced</span>'}<button type="button" class="btn-outlined">Refresh</button><button type="button" class="btn-outlined">Rollback</button></div></div><div class="synder-list-block">`;
-  if (attn) {
-    h += `<div class="alert alert-warning alert--vertical"><div class="alert-title">${s.failed.length} items didn't sync</div><div>The journal entry and other items synced. Retry syncs only these lines.</div>
-<div class="table-wrap" style="margin-top:8px"><table class="synder-table"><thead><tr><th>Accounting item</th><th class="col-amount">Qty</th><th>Reason</th></tr></thead><tbody>${s.failed.map((f) => `<tr><td>${esc(itemOf(f.item).name)}<span class="cell-subtext">${esc(itemOf(f.item).sku)}</span></td><td class="col-amount">${fmt(f.qty)}</td><td style="white-space:normal">${esc(errorText(f))}</td></tr>`).join('')}</tbody></table></div>
-<div style="margin-top:8px"><button type="button" class="btn" data-a="retry">Retry</button></div></div>`;
+<div class="synder-page-actions">${failed ? '<span class="status status-red">Failed</span><button type="button" class="btn" data-a="resync">Resync</button>' : '<span class="status status-green">Synced</span><button type="button" class="btn-outlined">Refresh</button><button type="button" class="btn-outlined">Rollback</button>'}</div></div><div class="synder-list-block">`;
+  if (failed) {
+    h += `<div class="alert alert-error"><span class="material-icons">error</span><span style="flex:1">${esc(failText(s))}</span></div>`;
+    return h + '</div>';
   }
   h += `<h2 class="text-subtitle1" style="margin:8px 0">Linked entities</h2><div class="box box--white doc-card"><div class="doc-head"><div><div class="text-bold">Journal entry JE-${s.id === 's1' ? '1042' : s.id === 's2' ? '1041' : '1040'}</div><div class="text-secondary">${on ? 'No COGS lines: the quantity documents book the cost' : 'Includes COGS lines'}</div></div><span class="status status-green">Synced</span></div></div>`;
   if (acctMissing()) h += `<div class="alert alert-warning"><span class="material-icons">warning</span><span style="flex:1">No quantities synced: no Inventory adjustment account is chosen.</span><button type="button" class="btn-text" data-a="goSettings">Go to Settings</button></div>`;
   else if (on) {
-    const lines = s.lines.slice(); if (S.retried && s.failed) s.failed.forEach((f) => lines.push({ item: f.item, sold: Math.abs(f.qty), ret: 0 }));
+    const lines = s.lines.slice();
     buildDocs(lines, s.id === 's1' ? '0012' : s.id === 's2' ? '0011' : '0010').forEach((d) => { h += docCard(d); });
     if (s.delta) { h += `<h2 class="text-subtitle1" style="margin:16px 0 8px">Adjustment · ${s.delta.date}</h2><p class="text-secondary" style="margin:0 0 8px">A late sale arrived after this summary synced. Only the difference was synced.</p>`; buildDocs(s.delta.lines, '0013').forEach((d) => { h += docCard(d); }); }
-    if (s.notMapped && s.notMapped.length) h += `<div class="alert alert-info"><span class="material-icons">info</span><span style="flex:1">No quantity synced for ${s.notMapped.map((x) => `${esc(prodOf(x.p).name)} (${x.sold} sold)`).join(', ')}: no accounting item. <a class="link" href="#mapping" data-a="mapRest">Map products</a></span></div>`;
   }
   return h + '</div>';
 }
@@ -1796,7 +1783,7 @@ const A = {
   guide() { S.modal = { type: 'guide' }; },
   resetAll() { PRODUCTS.length = BASE_N; S = freshState({ ledger: S.ledger, page: S.page }); },
   ledger(id) {
-    const keep = { on: S.on, map: S.map, drafts: S.drafts, cand: S.cand, seen: S.seen, cogsBefore: S.cogsBefore, newIn: S.newIn, grouping: S.grouping, cogs: S.cogs, adjAcct: S.adjAcct, hasCogsAcct: S.hasCogsAcct, accts: S.accts, separate: S.separate, retried: S.retried, exp: S.exp, firstSynced: S.firstSynced, promoClosed: S.promoClosed };
+    const keep = { on: S.on, map: S.map, drafts: S.drafts, cand: S.cand, seen: S.seen, cogsBefore: S.cogsBefore, newIn: S.newIn, grouping: S.grouping, cogs: S.cogs, adjAcct: S.adjAcct, hasCogsAcct: S.hasCogsAcct, accts: S.accts, separate: S.separate, resynced: S.resynced, exp: S.exp, firstSynced: S.firstSynced, promoClosed: S.promoClosed };
     S.ledger = id; closeDD(); S.modal = null; Object.assign(S, keep);
     if (!L().eligible) S.cogs = { Shopify: true, Amazon: true }; else if (S.on) S.cogs = { Shopify: false, Amazon: false };
     if (S.page === 'settings') S.section = 'ps';
@@ -1857,7 +1844,7 @@ const A = {
   saveMap() { const n = nChanges(); PRODUCTS.forEach((p) => { if (changed(p.id)) { if (S.drafts[p.id]) S.map[p.id] = S.drafts[p.id]; else delete S.map[p.id]; } }); S.drafts = {}; flash(n + ' mapping' + (n === 1 ? '' : 's') + ' saved!'); },
   openSummary(id) { S.sumSel = id; },
   closeSummary() { S.sumSel = null; },
-  retry() { S.retried = true; flash('Items synced!'); }
+  resync() { S.resynced = true; flash('Summary synced!'); }
 };
 document.addEventListener('click', (e) => {
   if ((S.dd || S.acctDD) && !e.target.closest('.select-ms.open')) { closeDD(); render(); return; }
